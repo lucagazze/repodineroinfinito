@@ -102,10 +102,37 @@ function parseCheckout(html) {
   const main = s.match(/"main":\{"name":"([^"]*)","shortName":"([^"]*)"[^}]*?"amount":([0-9.]+)/);
   const cur = s.match(/"currency":"([A-Z]{3})"/);
   const pk = s.match(/pk_(live|test)_[A-Za-z0-9]{6}/);
-  return { shortName: main?.[2] ?? null, amount: main ? Number(main[3]) : null, currency: cur?.[1] ?? null, pk: pk?.[0] ?? null };
+  // La cuenta de Whop es el equivalente exacto de la llave de Stripe: sin ella
+  // el formulario de la tarjeta no se puede montar. El checkout tiene una rama
+  // propia para ese caso («la tienda dice Whop pero no hay cuenta conectada»),
+  // y antes nada la vigilaba porque el smoke sólo sabía buscar pk_.
+  const biz = s.match(/biz_[A-Za-z0-9]{6,}/);
+  return { shortName: main?.[2] ?? null, amount: main ? Number(main[3]) : null, currency: cur?.[1] ?? null, pk: pk?.[0] ?? null, biz: biz?.[0] ?? null };
 }
 
 const checkoutUrl = (f) => (preview ? `${arg}/c/${f.store}/${f.funnel}` : f.url);
+
+/**
+ * El checkout VISTO DESDE EL PAÍS AL QUE LE VENDE.
+ *
+ * Antes se abría desde donde corriera el script, y eso medía la ubicación de
+ * quien lo corre y no el checkout: desde Argentina, el kit de EE. UU. daba 404
+ * con toda razón (ARS, sin precio en ARS, `notFound()`), y ese único «FALLA»
+ * bloqueaba todos los deploys.
+ *
+ * El país lo decide el SERVIDOR (/api/health/checkouts), probando con las
+ * mismas dos líneas que usa la página del comprador. Acá no se adivina.
+ *
+ * Va con `preview=1` porque fuera de la vista previa el país real del visitante
+ * le gana a `?pais` — que es lo correcto para un comprador, y por eso no se
+ * toca. En vista previa lo único que cambia además del país es que no se
+ * resuelve el descuento de carrito, que este control no mira.
+ */
+const comoVisitante = (f) => {
+  const u = checkoutUrl(f);
+  if (!f.pais) return u;
+  return `${u}${u.includes("?") ? "&" : "?"}preview=1&pais=${encodeURIComponent(f.pais)}`;
+};
 const apiBase = (f) => (preview ? arg : new URL(f.url).origin);
 const appBase = preview ? arg : PROD_APP;
 
@@ -120,19 +147,60 @@ async function allCheckouts() {
   let j = {};
   try { j = JSON.parse(r.body); } catch { /* */ }
   if (r.status !== 200 || !Array.isArray(j.checkouts) || !j.checkouts.length) return { list: FUNNELS, from: `fijos (/api/health/checkouts: HTTP ${r.status})` };
-  return { list: j.checkouts.map((c) => ({ name: c.name, store: c.store, funnel: c.funnel, url: c.url })), from: "/api/health/checkouts" };
+  return { list: j.checkouts.map((c) => ({ name: c.name, store: c.store, funnel: c.funnel, url: c.url, gateway: c.gateway ?? "stripe", pais: c.pais })), from: "/api/health/checkouts" };
 }
 const ALL = await allCheckouts();
 console.log(`Checkouts: ${ALL.list.length} (${ALL.from})`);
 if (!FUNNELS.length) FUNNELS = ALL.list.slice(0, 3);
 const parsed = {};
 for (const f of ALL.list) {
-  const r = await http(checkoutUrl(f));
+  const r = await http(comoVisitante(f));
   const p = parseCheckout(r.body);
   parsed[f.name] = p;
-  const ok = r.status === 200 && !!p.shortName && p.amount > 0 && !!p.currency && !!p.pk;
-  log(ok, `${f.name} · checkout SSR`, ok ? `${p.shortName} ${p.amount} ${p.currency} · ${r.ms} ms` : `HTTP ${r.status}${r.location ? ` → ${r.location}` : ""} · ${JSON.stringify(p)}`);
+  /*
+   * CADA PASARELA SE COMPRUEBA CON LO SUYO.
+   *
+   * El smoke se escribió cuando todo era Stripe y le exigía a cada checkout
+   * una llave `pk_` y una cotización por /api/pi. Las dos tiendas pasaron a
+   * cobrar con Whop y esas dos cosas empezaron a fallar SIEMPRE: la llave de
+   * Stripe no existe y /api/pi tira al pedir `stripeForStore`. Seis «FALLA»
+   * fijos que no significaban nada, y que además impedían que
+   * deploy-safe.sh terminara bien ni una vez.
+   *
+   * Lo que se comprueba ahora es la credencial QUE ESE CHECKOUT NECESITA, y
+   * la pasarela la informa el servidor POR PAÍS (`pasarelaParaComprador`), no
+   * por tienda: `financestudylab` dice «whop» y sin embargo su checkout en
+   * español cobra con Mercado Pago.
+   *
+   *   stripe       `pk_live_`/`pk_test_`  monta el formulario de tarjeta
+   *   whop         `biz_`                 ídem; sin la cuenta no se puede montar
+   *   mercadopago  NINGUNA                es Checkout Pro: la preferencia se
+   *                                       arma en nuestro servidor y la página
+   *                                       no imprime credencial alguna
+   *
+   * Para Mercado Pago, entonces, exigir una credencial sería inventar un
+   * requisito: se comprueba que la página renderice con producto, importe y
+   * moneda, que es todo lo que esa página tiene que probar. No se afloja el
+   * control; se lo apunta a lo que existe.
+   */
+  const motor = f.gateway || "stripe";
+  const CREDENCIAL = { stripe: "pk", whop: "biz", mercadopago: null };
+  const campo = Object.prototype.hasOwnProperty.call(CREDENCIAL, motor) ? CREDENCIAL[motor] : "pk";
+  const llave = campo ? p[campo] : null;
+  const ok = r.status === 200 && !!p.shortName && p.amount > 0 && !!p.currency && (!campo || !!llave);
+  const desde = f.pais ? ` · como visitante de ${f.pais}` : "";
+  const NOMBRE = { pk: "la llave de Stripe (pk_)", biz: "la cuenta de Whop (biz_)" };
+  const credOk = campo ? `${NOMBRE[campo]} ok` : `${motor}: sin credencial en la página, por diseño`;
+  log(ok, `${f.name} · checkout SSR`, ok ? `${p.shortName} ${p.amount} ${p.currency}${desde} · ${credOk} · ${r.ms} ms` : `HTTP ${r.status}${r.location ? ` → ${r.location}` : ""}${desde}${campo && !llave ? ` · falta ${NOMBRE[campo]}` : ""} · ${JSON.stringify(p)}`);
 
+  /*
+   * LA COTIZACIÓN EN SECO ES DE STRIPE Y NO TIENE EQUIVALENTE EN WHOP.
+   * /api/pi cotiza sin crear nada porque Stripe deja crear un PaymentIntent y
+   * anularlo. Con Whop, probar el cobro significaría crear un pago de verdad,
+   * y eso no entra en un control que corre en cada deploy. Se saltea diciendo
+   * por qué, que es distinto de fallar.
+   */
+  if (motor !== "stripe") { log("skip", `${f.name} · cotización`, `cobra con ${motor}: /api/pi es de Stripe y ${motor} no tiene modo seco`); continue; }
   // /api/pi en modo «dry»: el mismo importe que cobraría, sin crear nada en Stripe.
   if (!SMOKE) { log("skip", `${f.name} · /api/pi`, "sin SMOKE_SECRET no se prueba el cobro"); continue; }
   const q = await quoteDry(f, {});
@@ -155,7 +223,7 @@ if (process.env.SMOKE_R && process.env.SMOKE_R_FUNNEL) {
     const banner = /ck-recov/.test(r.body);
     const cheaper = base?.amount && p.amount && p.amount < base.amount;
     log(r.status === 200 && banner && !!cheaper, `${f.name} · checkout con descuento de carrito`, `${p.amount} ${p.currency} (sin token ${base?.amount}) · banner: ${banner ? "sí" : "NO"}`);
-    if (SMOKE) {
+    if (SMOKE && (f.gateway || "stripe") === "stripe") {
       const q = await quoteDry(f, { r: token });
       log(q.ok && q.clean && Math.abs(Number(q.j.amount) - p.amount) < 0.005, `${f.name} · /api/pi con el token cobra el precio con descuento`,
         `${q.j.amount} ${q.j.currency} (página ${p.amount}) · ${q.detail}`);

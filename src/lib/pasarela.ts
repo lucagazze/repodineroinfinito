@@ -1,4 +1,3 @@
-import type { Store } from "./db";
 
 /**
  * Con qué pasarela se cobra.
@@ -34,7 +33,12 @@ function esPasarela(v: unknown): v is Pasarela {
  * conexión existe: durante una migración las dos conviven, y adivinar por
  * presencia haría cobrar a la que se conectó último.
  */
-export function pasarelaDeTienda(store: Pick<Store, "gateway"> | null | undefined): Pasarela {
+/* El parámetro se escribe suelto (`string | null`) y no `Pasarela` a
+ * propósito: esta función ES el validador. Pedirle la entrada ya validada
+ * obliga a quien la llama a hacer un cast — y un cast es exactamente la
+ * comprobación que esta función existe para hacer. Lo que llega de la base es
+ * una cadena cualquiera. */
+export function pasarelaDeTienda(store: { gateway?: string | null } | null | undefined): Pasarela {
   // Se valida contra la lista en vez de comparar con una: mientras hubo dos
   // pasarelas, `gateway === "whop" ? "whop" : "stripe"` daba lo mismo, pero con
   // una tercera mandaba a Stripe cualquier tienda que no fuera Whop -- o sea,
@@ -74,7 +78,7 @@ export function pasarelaDePedido(order: { provider?: string | null } | null | un
  *   Sin esto hay que elegir una sola y perder el otro mercado.
  */
 export function pasarelaParaComprador(
-  store: Pick<Store, "gateway" | "gateway_by_country"> | null | undefined,
+  store: { gateway?: string | null; gateway_by_country?: Record<string, string> | null } | null | undefined,
   pais?: string | null,
 ): Pasarela {
   const cc = pais?.trim().toUpperCase();
