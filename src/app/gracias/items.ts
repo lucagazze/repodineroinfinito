@@ -71,6 +71,8 @@ export const PRESALE_NOTA: Record<Locale, (d: number) => string> = {
   "pt-BR": (d) => `Ainda nao tem download: chega por e-mail em ate ${d} dias, neste mesmo endereco. Voce nao precisa fazer nada.`,
   fr: (d) => `Pas encore de telechargement : il arrive par e-mail sous ${d} jours, a cette meme adresse. Tu n'as rien a faire.`,
   de: (d) => `Noch kein Download \u2014 es kommt innerhalb von ${d} Tagen per E-Mail an diese Adresse. Du musst nichts tun.`,
+  nl: (d) => `Nog geen download — het komt binnen ${d} dagen per e-mail op dit zelfde adres. Je hoeft niets te doen.`,
+  da: (d) => `Ingen download endnu — den kommer på mail inden for ${d} dage, til denne samme adresse. Du skal ikke gøre noget.`,
 };
 
 export const SUB_NOTA: Record<Locale, string> = {
@@ -80,6 +82,8 @@ export const SUB_NOTA: Record<Locale, string> = {
   "pt-BR": "Nao tem download: chega por e-mail todo domingo. Sua primeira edicao e a proxima.",
   fr: "Pas de telechargement : elle arrive par e-mail chaque dimanche. Votre premiere edition est la prochaine.",
   de: "Kein Download - sie kommt jeden Sonntag per E-Mail. Ihre erste Ausgabe ist die naechste.",
+  nl: "Geen download: hij komt elke zondag per e-mail. Jouw eerste editie is de volgende die uitkomt.",
+  da: "Ingen download: den kommer på mail hver søndag. Dit første nummer er det næste, der udkommer.",
 };
 
 export const SUMMARY: Record<Locale, { title: string; total: string; free: string }> = {
@@ -89,6 +93,8 @@ export const SUMMARY: Record<Locale, { title: string; total: string; free: strin
   "pt-BR": { title: "Resumo da compra", total: "Total", free: "Incluído" },
   fr: { title: "Récapitulatif de la commande", total: "Total", free: "Inclus" },
   de: { title: "Bestellübersicht", total: "Gesamt", free: "Inklusive" },
+  nl: { title: "Overzicht van je bestelling", total: "Totaal", free: "Inbegrepen" },
+  da: { title: "Ordreoversigt", total: "I alt", free: "Inkluderet" },
 };
 
 /** "Thank you, Anna!" o el título propio de la tienda ({nombre} = nombre de pila). */

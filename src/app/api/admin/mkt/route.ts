@@ -11,6 +11,7 @@ import { saveMktSettings, saveStoreSender } from "@/lib/mkt/settings";
 import { brevoAuthenticate, ensureWebhook } from "@/lib/mkt/brevo";
 import { campaignStats } from "@/lib/mkt/stats";
 import { LocaleZ, SegmentZ, VersionsZ, cleanSegment, CAMPAIGN_COLS, type Versions } from "@/lib/mkt/types";
+import { LOCALES } from "@/lib/mkt/consts";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,8 +40,8 @@ const Body = z.discriminatedUnion("action", [
   }),
   z.object({ action: z.literal("campaign_delete"), id: uuid }),
   z.object({ action: z.literal("campaign_duplicate"), id: uuid }),
-  z.object({ action: z.literal("ai_write"), id: uuid, goal: z.string().trim().min(5).max(1500), locales: z.array(LocaleZ).min(1).max(6) }),
-  z.object({ action: z.literal("test"), id: uuid, locales: z.array(LocaleZ).max(6).optional() }),
+  z.object({ action: z.literal("ai_write"), id: uuid, goal: z.string().trim().min(5).max(1500), locales: z.array(LocaleZ).min(1).max(LOCALES.length) }),
+  z.object({ action: z.literal("test"), id: uuid, locales: z.array(LocaleZ).max(LOCALES.length).optional() }),
   z.object({ action: z.literal("plan"), id: uuid }),
   z.object({ action: z.literal("send"), id: uuid, expected: z.number().int().min(1), at: z.string().datetime({ offset: true }).nullable().optional(), confirm: z.literal(true) }),
   z.object({ action: z.literal("state"), id: uuid, op: z.enum(["pause", "resume", "cancel", "revoke_discount"]) }),

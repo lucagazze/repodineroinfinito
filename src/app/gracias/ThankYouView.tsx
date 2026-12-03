@@ -110,6 +110,26 @@ const TX: Record<Locale, Texts> = {
     opensDrive: "Öffnet sich in Google Drive", opensTab: "Öffnet sich in einem neuen Tab", pdf: "Lädt das PDF herunter", sheet: "Lädt die Excel-Datei herunter",
     help: "Brauchst du Hilfe? Schreib an",
   },
+  nl: {
+    eyebrow: (n) => `✓ Betaling bevestigd · bestelling ${n}`,
+    lead: "Je bestelling is klaar. Download hem hieronder.",
+    leadSent: "Je bestelling is klaar. Download hem hieronder — we hebben de links ook gemaild naar",
+    leadPresale: "Je bestelling is bevestigd. Hij komt per e-mail — er is nog niets om te downloaden.",
+    leadPresaleSent: "Je bestelling is bevestigd. Hij komt per e-mail op",
+    yourPurchase: "Je aankoop", added: "Toegevoegd aan je bestelling", bonus: "Extra", included: "Inbegrepen",
+    opensDrive: "Opent in Google Drive", opensTab: "Opent in een nieuw tabblad", pdf: "Downloadt de pdf", sheet: "Downloadt het Excel-bestand",
+    help: "Hulp nodig? Mail naar",
+  },
+  da: {
+    eyebrow: (n) => `✓ Betaling bekræftet · ordre ${n}`,
+    lead: "Din ordre er klar. Download den herunder.",
+    leadSent: "Din ordre er klar. Download den herunder — vi har også sendt linkene til",
+    leadPresale: "Din ordre er bekræftet. Den kommer på mail — der er ikke noget at downloade endnu.",
+    leadPresaleSent: "Din ordre er bekræftet. Den kommer på mail til",
+    yourPurchase: "Dit køb", added: "Lagt i din ordre", bonus: "Ekstra", included: "Inkluderet",
+    opensDrive: "Åbner i Google Drev", opensTab: "Åbner i en ny fane", pdf: "Downloader PDF'en", sheet: "Downloader Excel-filen",
+    help: "Brug for hjælp? Skriv til",
+  },
 };
 
 const TY_CSS = `

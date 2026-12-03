@@ -46,7 +46,7 @@ export const SegmentZ = z.object({
   categories_none: z.array(z.string().max(60)).max(30).optional(),
   markets: z.array(z.string().max(60)).max(30).optional(),
   countries: z.array(z.string().regex(/^[A-Z]{2}$/)).max(80).optional(),
-  locales: z.array(LocaleZ).max(6).optional(),
+  locales: z.array(LocaleZ).max(LOCALES.length).optional(),
   from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
   spent_min: z.number().min(0).max(100000).optional().nullable(),

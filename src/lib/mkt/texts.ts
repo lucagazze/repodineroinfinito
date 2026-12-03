@@ -78,8 +78,29 @@ const de: MktTexts = {
   hi: (f) => (f ? `Hallo ${f}` : "Hallo"),
 };
 
-const ALL: Record<Locale, MktTexts> = { it, en, es, "pt-BR": pt, fr, de };
+const nl: MktTexts = {
+  why: (b) => `Je krijgt deze e-mail omdat je iets hebt gekocht bij ${b}.`,
+  unsubscribe: "Deze e-mails niet meer ontvangen",
+  testNote: "Testmail",
+  off: (p) => `−${p}% alleen voor jou`,
+  validUntil: (u) => `Korting geldig tot ${u}.`,
+  cta: "Bekijk het",
+  forYou: "Voor jou uitgekozen",
+  hi: (f) => (f ? `Hoi ${f}` : "Hoi"),
+};
+const da: MktTexts = {
+  why: (b) => `Du får denne mail, fordi du har købt hos ${b}.`,
+  unsubscribe: "Stop disse mails",
+  testNote: "Testmail",
+  off: (p) => `−${p}% kun til dig`,
+  validUntil: (u) => `Rabatten gælder til ${u}.`,
+  cta: "Se mere",
+  forYou: "Udvalgt til dig",
+  hi: (f) => (f ? `Hej ${f}` : "Hej"),
+};
+
+const ALL: Record<Locale, MktTexts> = { it, en, es, "pt-BR": pt, fr, de, nl, da };
 export const mktTexts = (l: string | null | undefined) => ALL[(l ?? "") as Locale] ?? en;
 
 /** País probable de un idioma (para la moneda de quien no tiene país cargado). */
-export const COUNTRY_OF: Record<Locale, string> = { it: "IT", fr: "FR", de: "DE", en: "US", es: "ES", "pt-BR": "BR" };
+export const COUNTRY_OF: Record<Locale, string> = { it: "IT", fr: "FR", de: "DE", en: "US", es: "ES", "pt-BR": "BR", nl: "NL", da: "DK" };

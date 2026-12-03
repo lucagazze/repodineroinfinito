@@ -15,6 +15,7 @@ import { newBlockId, type Block, type Locale, type Version } from "./types";
 
 const LANG: Record<Locale, string> = {
   it: "Italian", en: "English", es: "Spanish from Spain (tú, never voseo)", "pt-BR": "Brazilian Portuguese", fr: "French (tutoiement)", de: "German (du)",
+  nl: "Dutch (je/jij, never u)", da: "Danish (du)",
 };
 
 const Out = z.object({

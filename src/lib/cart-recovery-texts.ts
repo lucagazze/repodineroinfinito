@@ -179,7 +179,55 @@ const de: RecoveryTexts = {
   unsubBody: "Du bekommst nur noch E-Mails zu deinen Käufen (Downloads und Belege).",
 };
 
-export const RECOVERY_TEXTS: Record<Locale, RecoveryTexts> = { it, en, es, "pt-BR": pt, fr, de };
+const nl: RecoveryTexts = {
+  bannerOn: (p, u) => `−${p}% · je korting is toegepast · geldig tot ${u}`,
+  bannerExpired: "Deze korting is verlopen: je ziet de normale prijs.",
+  bannerUsed: "Deze korting is al gebruikt: je ziet de normale prijs.",
+  bannerInvalid: "Deze kortingslink is niet geldig: je ziet de normale prijs.",
+  normalPrice: "Normale prijs",
+  yourPrice: (p) => `Jouw prijs met −${p}%`,
+  validUntil: (u) => `Korting geldig tot ${u}.`,
+  bonusesTitle: "Inbegrepen bij je bestelling",
+  footerWhy: (b) => `Je krijgt deze e-mail omdat je een aankoop bent begonnen bij ${b}.`,
+  unsubscribe: "Deze e-mails niet meer ontvangen",
+  team: (b) => `Het team van ${b}`,
+  fallback: {
+    subject: (p, n) => `${p}: je winkelwagen staat klaar, nu ${n}% korting`,
+    preheader: (n) => `We hebben je bestelling bewaard met ${n}% korting.`,
+    headline: (n) => `Je bestelling staat klaar, met ${n}% korting`,
+    intro: (f, p, n) => `${f ? `Hoi ${f}, j` : "J"}e hebt ${p} in je winkelwagen laten staan. We hebben het voor je bewaard met ${n}% korting op wat je had gekozen.`,
+    cta: (n) => `Mijn bestelling afronden (−${n}%)`,
+    closing: "Heb je vragen? Antwoord gewoon op deze e-mail — we helpen je graag.",
+  },
+  unsubDone: (b) => `Je ontvangt deze e-mails van ${b} niet meer.`,
+  unsubBody: "Je krijgt alleen nog e-mails over je aankopen (downloads en bonnen).",
+};
+
+const da: RecoveryTexts = {
+  bannerOn: (p, u) => `−${p}% · din rabat er lagt på · gælder til ${u}`,
+  bannerExpired: "Denne rabat er udløbet: du ser normalprisen.",
+  bannerUsed: "Denne rabat er allerede brugt: du ser normalprisen.",
+  bannerInvalid: "Dette rabatlink er ikke gyldigt: du ser normalprisen.",
+  normalPrice: "Normalpris",
+  yourPrice: (p) => `Din pris med −${p}%`,
+  validUntil: (u) => `Rabatten gælder til ${u}.`,
+  bonusesTitle: "Inkluderet i din ordre",
+  footerWhy: (b) => `Du får denne mail, fordi du begyndte et køb hos ${b}.`,
+  unsubscribe: "Stop disse mails",
+  team: (b) => `${b}-teamet`,
+  fallback: {
+    subject: (p, n) => `${p}: din kurv venter, nu med ${n}% rabat`,
+    preheader: (n) => `Vi har gemt din ordre med ${n}% rabat.`,
+    headline: (n) => `Din ordre venter, med ${n}% rabat`,
+    intro: (f, p, n) => `${f ? `Hej ${f}, d` : "D"}u efterlod ${p} i din kurv. Vi har gemt den til dig med ${n}% rabat på det, du havde valgt.`,
+    cta: (n) => `Gennemfør min ordre (−${n}%)`,
+    closing: "Har du spørgsmål, så svar blot på denne mail — vi hjælper gerne.",
+  },
+  unsubDone: (b) => `Du modtager ikke flere af disse mails fra ${b}.`,
+  unsubBody: "Du får kun mails om dine køb (downloads og kvitteringer).",
+};
+
+export const RECOVERY_TEXTS: Record<Locale, RecoveryTexts> = { it, en, es, "pt-BR": pt, fr, de, nl, da };
 export const recoveryTexts = (l: string | null | undefined) => RECOVERY_TEXTS[(l ?? "") as Locale] ?? en;
 
 /** Fecha y hora de vencimiento en el idioma del comprador y, si se sabe, en su zona horaria. */

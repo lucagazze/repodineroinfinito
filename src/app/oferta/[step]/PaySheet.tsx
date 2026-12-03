@@ -18,48 +18,73 @@ import { stripeFor, type SheetData } from "./useOffer";
  */
 
 export const PAY_COPY: Record<Locale, {
-  title: string; secure: string; noThanks: string; failed: string; processing: string; tryOther: string; added: string; savedFailed: string; pending: string;
+  title: string; secure: string; noThanks: string; failed: string; processing: string; tryOther: string; added: string; savedFailed: string; chooseHow: string; pending: string;
 }> = {
   en: {
     title: "Complete your purchase", secure: "Secure payment · charged once", noThanks: "No thanks", processing: "Processing payment…",
     failed: "The payment didn't go through.", tryOther: "Try another payment method", added: "Added to your order",
     savedFailed: "We couldn't charge your saved payment method. Choose how you want to pay:",
     pending: "Your payment is still being processed. If it goes through, it arrives in your email.",
+    chooseHow: "Choose how you want to pay:",
   },
   es: {
     title: "Completá tu compra", secure: "Pago seguro · un solo cobro", noThanks: "No, gracias", processing: "Procesando el pago…",
     failed: "El pago no se pudo completar.", tryOther: "Probar otro medio de pago", added: "Agregado a tu pedido",
     savedFailed: "No pudimos cobrar con el medio de pago que usaste. Elegí cómo pagar:",
     pending: "Tu pago todavía se está procesando. Si se completa, te llega por email.",
+    chooseHow: "Elegí cómo querés pagar:",
   },
   it: {
     title: "Completa l'acquisto", secure: "Pagamento sicuro · un solo addebito", noThanks: "No, grazie", processing: "Elaborazione del pagamento…",
     failed: "Il pagamento non è andato a buon fine.", tryOther: "Prova un altro metodo di pagamento", added: "Aggiunto al tuo ordine",
     savedFailed: "Non siamo riusciti ad addebitare il metodo di pagamento che hai usato. Scegli come pagare:",
     pending: "Il pagamento è ancora in elaborazione. Se va a buon fine, lo ricevi via email.",
+    chooseHow: "Scegli come vuoi pagare:",
   },
   "pt-BR": {
     title: "Conclua sua compra", secure: "Pagamento seguro · cobrança única", noThanks: "Não, obrigado", processing: "Processando o pagamento…",
     failed: "O pagamento não foi concluído.", tryOther: "Tentar outra forma de pagamento", added: "Adicionado ao seu pedido",
     savedFailed: "Não conseguimos cobrar no meio de pagamento que você usou. Escolha como pagar:",
     pending: "Seu pagamento ainda está sendo processado. Se for concluído, chega no seu email.",
+    chooseHow: "Escolha como quer pagar:",
   },
   fr: {
     title: "Finalise ton achat", secure: "Paiement sécurisé · un seul prélèvement", noThanks: "Non merci", processing: "Paiement en cours…",
     failed: "Le paiement n'a pas abouti.", tryOther: "Essayer un autre moyen de paiement", added: "Ajouté à ta commande",
     savedFailed: "Nous n'avons pas pu débiter le moyen de paiement que tu as utilisé. Choisis comment payer :",
     pending: "Ton paiement est encore en cours de traitement. S'il aboutit, tu le reçois par e-mail.",
+    chooseHow: "Choisis comment tu veux payer :",
   },
   de: {
     title: "Kauf abschließen", secure: "Sichere Zahlung · einmalige Abbuchung", noThanks: "Nein danke", processing: "Zahlung wird verarbeitet…",
     failed: "Die Zahlung hat nicht geklappt.", tryOther: "Andere Zahlungsart wählen", added: "Zu deiner Bestellung hinzugefügt",
     savedFailed: "Wir konnten deine gespeicherte Zahlungsart nicht belasten. Wähle, wie du zahlen möchtest:",
     pending: "Deine Zahlung wird noch verarbeitet. Wenn sie durchgeht, kommt alles per E-Mail.",
+    chooseHow: "Wähle, wie du bezahlen möchtest:",
+  },
+  nl: {
+    title: "Rond je aankoop af", secure: "Veilige betaling · eenmalige afschrijving", noThanks: "Nee, bedankt", processing: "Betaling wordt verwerkt…",
+    failed: "De betaling is niet gelukt.", tryOther: "Een andere betaalmethode proberen", added: "Toegevoegd aan je bestelling",
+    savedFailed: "We konden de betaalmethode die je gebruikte niet belasten. Kies hoe je wilt betalen:",
+    pending: "Je betaling wordt nog verwerkt. Als die lukt, komt alles per e-mail.",
+    chooseHow: "Kies hoe je wilt betalen:",
+  },
+  da: {
+    title: "Gennemfør dit køb", secure: "Sikker betaling · kun én opkrævning", noThanks: "Nej tak", processing: "Betalingen behandles…",
+    failed: "Betalingen gik ikke igennem.", tryOther: "Prøv en anden betalingsmetode", added: "Lagt i din ordre",
+    savedFailed: "Vi kunne ikke opkræve den betalingsmetode, du brugte. Vælg, hvordan du vil betale:",
+    pending: "Din betaling behandles stadig. Går den igennem, kommer alt på mail.",
+    chooseHow: "Vælg, hvordan du vil betale:",
   },
 };
 
-const CSS = `
-.psh-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;animation:psh-f .18s ease-out}
+/**
+ * El CSS lo comparten las DOS hojas (Stripe y Whop): es la misma caja, el
+ * mismo encabezado y el mismo botón, y lo único distinto es el formulario de
+ * adentro. Duplicarlo garantizaba que una de las dos se quedara vieja.
+ */
+export const PAY_CSS = `
+.psh-bg{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center}
 .psh{position:relative;width:100%;max-width:520px;max-height:92vh;overflow-y:auto;background:#fff;border-radius:18px 18px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.25);animation:psh-u .22s ease-out;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;color:#0f172a}
 @media(min-width:640px){.psh-bg{align-items:center}.psh{border-radius:18px}}
 .psh-h{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
@@ -80,9 +105,21 @@ const CSS = `
 .psh-sk{height:120px;border-radius:10px;background:linear-gradient(90deg,#f1f5f9,#e2e8f0,#f1f5f9);background-size:200% 100%;animation:psh-s 1.2s infinite}
 .psh-ok{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;border-radius:inherit;font-size:18px;font-weight:800;color:#067647;text-align:center;padding:24px}
 .psh-ok i{display:flex;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:#dcfce7;font-style:normal;font-size:34px}
-@keyframes psh-f{from{opacity:0}}@keyframes psh-u{from{transform:translateY(30px);opacity:.4}}@keyframes psh-s{to{background-position:-200% 0}}
+/* LAS ENTRADAS NO TOCAN LA OPACIDAD, Y NO ES ESTETICA. Whop se niega a
+   confirmar un pago si su aviso de marca no esta visible, y lo mide con
+   checkVisibility({checkOpacity:true}) sobre el elemento Y SUS PADRES. Una
+   animacion que arranca en opacity:0 deja a la hoja entera invisible para
+   esa comprobacion mientras corre -- y si el navegador no la adelanta (una
+   pestania en segundo plano, requestAnimationFrame estrangulado), se queda
+   en el fotograma 0 PARA SIEMPRE: playState running, currentTime 0,
+   opacidad 0, y el comprador ve la hoja pero no puede pagar.
+   Medido el 24/11/2026: con la opacidad animada, createConfirmationToken
+   devolvia BRANDING_HIDDEN; animando solo la posicion, cobra.
+   La entrada sigue existiendo: lo que se mueve es el transform. */
+@keyframes psh-u{from{transform:translateY(30px)}}@keyframes psh-s{to{background-position:-200% 0}}
 `;
-const STYLE = { __html: CSS };
+export const PAY_STYLE = { __html: PAY_CSS };
+const STYLE = PAY_STYLE;
 
 export type PaySheetProps = {
   data: SheetData;
@@ -99,16 +136,44 @@ export type PaySheetProps = {
   onError: (code: string) => void;
 };
 
+/**
+ * Frena el scroll del fondo mientras la hoja está abierta, SIN recortar nada.
+ *
+ * LO QUE NO SE PUEDE HACER ACÁ: `document.body.style.overflow = "hidden"`, que
+ * es la receta de manual. Whop se niega a confirmar un pago si su aviso de
+ * marca no está visible, y para medirlo recorta el rectángulo del aviso contra
+ * TODOS los ancestros que tengan `overflow: hidden` o `clip` — el `body`
+ * incluido. Si el alto del `body` queda corto (una oferta que no llena la
+ * pantalla, o una página cuyo contenido es casi todo fijo), el recorte deja al
+ * aviso en menos de 8 px de alto y el cobro muere con BRANDING_HIDDEN: el
+ * comprador ve el formulario, escribe la tarjeta y no puede pagar.
+ * Medido el 24/11/2026 contra el SDK de Whop.
+ *
+ * Esto hace lo mismo sin tocar `overflow`: fija el `body` en su posición
+ * actual. Es además la receta que funciona en iOS, donde `overflow: hidden`
+ * sobre el body no frena el rebote de Safari.
+ */
+export function useBloquearFondo() {
+  useEffect(() => {
+    const b = document.body;
+    const y = window.scrollY;
+    const antes = { position: b.style.position, top: b.style.top, left: b.style.left, right: b.style.right, width: b.style.width };
+    b.style.position = "fixed";
+    b.style.top = `-${y}px`;
+    b.style.left = "0";
+    b.style.right = "0";
+    b.style.width = "100%";
+    return () => {
+      Object.assign(b.style, antes);
+      window.scrollTo(0, y);
+    };
+  }, []);
+}
+
 export function PaySheet(p: PaySheetProps) {
   const c = PAY_COPY[p.locale] ?? PAY_COPY.en;
   const amount = money(p.data.amount, p.data.currency, p.locale);
-
-  // Sin esto el fondo sigue scrolleando debajo de la hoja en el teléfono.
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, []);
+  useBloquearFondo();
 
   return (
     <div className="psh-bg">
