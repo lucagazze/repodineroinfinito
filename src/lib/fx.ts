@@ -29,6 +29,23 @@ export function countryCurrency(country?: string | null): string | null {
   return country ? COUNTRY_CURRENCY[country.toUpperCase()] ?? null : null;
 }
 
+/**
+ * Al reves: un pais al que se le cobraria en esa moneda. «US» para USD, que no
+ * esta en la tabla porque es el resto del mundo.
+ *
+ * Lo usa /api/health/checkouts para decirle a scripts/smoke.mjs desde que pais
+ * probar cada checkout. Vive JUNTO a la tabla a proposito: una segunda copia
+ * del mapeo, escrita en el script, se desincronizaria el dia que esta cambie
+ * -- y el sintoma seria un control que prueba el checkout como un visitante
+ * que ya no existe.
+ */
+export function currencyCountry(currency: string): string | null {
+  const cur = currency.toUpperCase();
+  if (cur === "USD") return "US";
+  for (const [pais, moneda] of Object.entries(COUNTRY_CURRENCY)) if (moneda === cur) return pais;
+  return null;
+}
+
 // Respaldo si no hay tipos guardados ni proveedor (BCE del 06/10/2026): solo
 // evitan que el checkout se caiga la primera vez.
 const FALLBACK: Record<string, number> = {
