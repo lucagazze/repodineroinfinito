@@ -84,6 +84,22 @@ export async function revisarDuplicado(
   return { duplicado: false, parcial: false };
 }
 
+/**
+ * De los bumps de un checkout, cuales esconder: los que ya compro.
+ *
+ * El criterio es `ownsProduct`, el mismo de la biblioteca y el post-pago, no
+ * uno nuevo: una VARIANTE cuenta como su base --por eso `maths-solved-cross`
+ * desaparece para quien compro `maths-solved`, y al reves-- y un PACK solo
+ * desaparece si ya tiene las piezas TODAS. Tener una pieza de un pack de
+ * cuatro no esconde nada: las otras tres son una compra legitima, y esconder
+ * el bump ahi seria perder una venta de verdad. Es la misma linea entre frenar
+ * y avisar que ya marca `revisarDuplicado`.
+ */
+export function bumpsQueYaTiene<T extends Owned & { slug: string }>(owned: Set<string>, bumps: T[]): string[] {
+  if (!owned.size) return [];
+  return bumps.filter((b) => ownsProduct(owned, b)).map((b) => b.slug);
+}
+
 /** El texto que ve el comprador. En su idioma, sin jerga y con una salida. */
 export function textoDuplicado(locale: string | null | undefined): string {
   const es = (locale ?? "").toLowerCase().startsWith("es");

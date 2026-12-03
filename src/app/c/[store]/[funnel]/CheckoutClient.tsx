@@ -366,6 +366,15 @@ function CheckoutForm({
   const [phone, setPhone] = useState("");
   const [express, setExpress] = useState(false);
   const [sumOpen, setSumOpen] = useState(false);
+  /**
+   * Bumps que este correo YA COMPRO: se esconden y se destildan.
+   *
+   * Al dibujar la pagina no se sabe quien mira -- no hay sesion y el correo
+   * todavia no se escribio--, asi que la lista llega cuando el comprador deja
+   * el campo del mail y la contesta /api/checkout-lead. Hasta entonces se
+   * muestran todos, que es lo que pasaba siempre.
+   */
+  const [yaTiene, setYaTiene] = useState<string[]>([]);
 
   const d2 = st.design !== "1";
   const fmt = (n: number) => money(n, p.currency, p.locale);
@@ -373,6 +382,8 @@ function CheckoutForm({
   const guaranteeDays = st.guarantee.days ?? p.guaranteeDays;
   const guaranteeImage = st.guarantee.image || p.guaranteeImage;
   const chosen = p.offers.filter((o) => bumps.includes(o.slug));
+  /** Lo que se ofrece: todo menos lo que ya compro. */
+  const ofertas = p.offers.filter((o) => !yaTiene.includes(o.slug));
   // `total` es lo que viaja a la pasarela y NO lleva impuesto: la pasarela se
   // lo suma despues. `totalFinal` es lo que le van a cobrar a la tarjeta, y es
   // el unico numero que tiene sentido mostrar. Ver src/lib/vat.ts.
@@ -401,15 +412,36 @@ function CheckoutForm({
     },
   });
 
-  /** Guarda el email apenas lo escribe: es lo que permite recuperar el carrito. */
+  /**
+   * Guarda el email apenas lo escribe: es lo que permite recuperar el carrito.
+   * Y lee la respuesta, que dice que bumps de este checkout ya compro.
+   *
+   * Va con `fetch` y `keepalive`, no con `sendBeacon`: el beacon no devuelve
+   * respuesta y acá hace falta leerla. `keepalive` le da la misma propiedad
+   * que hacia falta del beacon -- el pedido sobrevive a que la pestaña se
+   * cierre--, asi que el carrito abandonado se sigue registrando igual.
+   */
   function captureLead() {
     const checkout = getCheckout();
     if (!checkout || !/.+@.+\..+/.test(email)) return;
     const name = [first, last].filter(Boolean).join(" ");
-    navigator.sendBeacon?.(
-      "/api/checkout-lead",
-      new Blob([JSON.stringify({ checkout, email, name })], { type: "application/json" })
-    );
+    fetch("/api/checkout-lead", {
+      method: "POST", keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkout, email, name }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { owned?: string[] } | null) => {
+        const tiene = Array.isArray(j?.owned) ? j!.owned!.filter((x) => typeof x === "string") : [];
+        setYaTiene(tiene);
+        // Destildar lo que ya tiene: si venia preseleccionado o del mail de
+        // recuperacion, esconderlo sin sacarlo del total lo dejaria pagando
+        // un libro invisible.
+        if (tiene.length) setBumps(bumps.filter((s) => !tiene.includes(s)));
+      })
+      // Que falle esta consulta no puede romper el checkout: se siguen
+      // mostrando todos los bumps, que es como funcionaba antes.
+      .catch(() => {});
   }
 
   /** Email válido al salir del campo: evento «lead» (una vez por email). */
@@ -551,11 +583,11 @@ function CheckoutForm({
             storageKey={`ck_dl_${p.store}_${p.funnel}`}
           />
         )}
-        {p.offers.length > 0 && (
+        {ofertas.length > 0 && (
           <section className="ck-bumps o-bumps">
             {(!d2 || st.bumps.title) && <p className="ck-bumpTitle">⚡ {st.bumps.title || t.ckBumpsTitle}</p>}
             <div className="ck-bumpList">
-              {p.offers.map((o) => {
+              {ofertas.map((o) => {
                 const on = bumps.includes(o.slug);
                 if (d2) return (
                   // Diseño 2: la tarjeta de la plataforma anterior, con la casilla abajo. Toda la tarjeta agrega o saca.
