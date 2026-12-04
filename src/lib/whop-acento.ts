@@ -1,3 +1,14 @@
+/**
+ * Los 12 idiomas que acepta el formulario de Whop; el resto cae a inglés.
+ *
+ * Vive acá y no en el motor del checkout porque lo usan los DOS formularios de
+ * Whop: el del checkout y la hoja de respaldo del post-pago. Repetir la lista
+ * era repetir una regla, y una regla repetida diverge.
+ */
+export type Idioma = "en" | "es" | "zh" | "nl" | "pt" | "de" | "hu" | "it" | "fr" | "ja" | "pl" | "tr";
+const IDIOMAS: string[] = ["en","es","zh","nl","pt","de","hu","it","fr","ja","pl","tr"];
+export const idiomaWhop = (l: string): Idioma => (IDIOMAS.includes(l) ? (l as Idioma) : "en");
+
 /** Whop toma colores CON NOMBRE de su paleta, no hexadecimales. */
 export type Acento =
   | "ruby" | "blue" | "red" | "yellow" | "green" | "gray" | "tomato" | "crimson" | "pink"

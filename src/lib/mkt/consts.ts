@@ -6,7 +6,7 @@ import type { Locale } from "../i18n";
  */
 
 /** Los mismos idiomas que i18n.ts (copiados para no cargar todos los textos del checkout en el panel). */
-export const LOCALES = ["it", "en", "es", "pt-BR", "fr", "de", "nl", "da"] as const satisfies readonly Locale[];
+export const LOCALES = ["it", "en", "es", "pt-BR", "fr", "de", "nl", "da", "sv", "cs"] as const satisfies readonly Locale[];
 
 /**
  * La copia de arriba se queda corta en silencio: `satisfies readonly Locale[]`
@@ -25,7 +25,7 @@ export const STATUS_ES: Record<CampaignStatus, string> = {
   draft: "Borrador", scheduled: "Programada", sending: "Enviando", paused: "Pausada", sent: "Enviada", cancelled: "Cancelada",
 };
 
-export const LOCALE_ES: Record<Locale, string> = { it: "Italiano", en: "Inglés", es: "Español", "pt-BR": "Portugués", fr: "Francés", de: "Alemán", nl: "Neerlandés", da: "Danés" };
+export const LOCALE_ES: Record<Locale, string> = { it: "Italiano", en: "Inglés", es: "Español", "pt-BR": "Portugués", fr: "Francés", de: "Alemán", nl: "Neerlandés", da: "Danés", sv: "Sueco", cs: "Checo" };
 
 /** El único destino posible de una prueba (regla del dueño: nunca a un cliente real). */
 export const TEST_TO = process.env.TEST_EMAIL ?? "";

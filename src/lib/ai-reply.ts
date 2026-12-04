@@ -377,7 +377,7 @@ export async function buildContext(messageId: string, decision: Decision = "auto
   const policy = legalSections(lang, "refund", {
     brand, legalName: null, address: null, email: store.support_email, phone: null, replyHours: null, replyText: null,
     days: store.guarantee_days ?? 30, statement: null, currency: orders[0]?.currency ?? "USD", refundUrl: "", usLaw: false,
-  }).filter((s) => ["refundFull", "beforeDispute", "delivery"].includes(s.id)).map((s) => `${s.title}: ${s.paras.join(" ")}`);
+  }).filter((s) => ["refundFull", "presale", "beforeDispute", "delivery"].includes(s.id)).map((s) => `${s.title}: ${s.paras.join(" ")}`);
 
   const { data: catalog } = await db.from("products").select("name,short_name,description").eq("store_id", store.id).eq("active", true).limit(60);
   const { data: libRow } = await db.from("stores").select("library_domain").eq("id", store.id).maybeSingle();

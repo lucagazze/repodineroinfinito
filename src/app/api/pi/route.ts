@@ -1,7 +1,7 @@
 import { brandFor } from "@/lib/brand";
 import { NextRequest, NextResponse } from "next/server";
 import { stripeForStore } from "@/lib/stripe";
-import { quoteFrom, currencyFrom } from "@/lib/pricing";
+import { quoteFrom, monedaDelCheckout } from "@/lib/pricing";
 import { db } from "@/lib/db";
 import { getRates, getPrevRates } from "@/lib/fx";
 import { loadCheckout } from "@/lib/checkout-data";
@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
   }
 
   const country = req.headers.get("x-vercel-ip-country") ?? (typeof body.country === "string" ? body.country.slice(0, 2) : null);
-  const currency = resolveSettings(data.funnel.settings).currency || currencyFrom(data.markets, country, rates);
+  const currency = monedaDelCheckout(data, country, rates);
   // La moneda tiene que ser la misma que la del formulario ya dibujado.
   if (typeof body.currency === "string" && body.currency.toUpperCase() !== currency) {
     return NextResponse.json({ error: "La moneda cambió, recargá la página", code: "currency" }, { status: 409 });

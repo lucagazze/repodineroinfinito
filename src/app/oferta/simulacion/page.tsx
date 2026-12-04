@@ -2,6 +2,8 @@ import { notFound, redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { db, getProductById, type Product } from "@/lib/db";
 import { getRates, priceFor } from "@/lib/fx";
+import { precioVisible } from "@/lib/vat";
+import { pasarelaDeTienda } from "@/lib/pasarela";
 import { simulate, resolveStep, afterAccept, afterDecline, expandOwned } from "@/lib/postpurchase";
 import { stepLabels } from "@/lib/postpurchase-labels";
 import type { Locale } from "@/lib/i18n";
@@ -49,7 +51,7 @@ export default async function Simulacion({
 
   const { data: store } = await db
     .from("stores")
-    .select("id,slug,name,display_name,guarantee_days,default_locale,logo_url,support_email,thankyou")
+    .select("id,slug,name,display_name,guarantee_days,default_locale,logo_url,support_email,thankyou,gateway")
     .eq("slug", sp.store)
     .maybeSingle();
   if (!store) notFound();
@@ -109,7 +111,11 @@ export default async function Simulacion({
   let i = sp.step === "done" ? -1 : resolveStep(chain, Math.max(0, Number(sp.step ?? 0) || 0));
   for (let guard = 0; i >= 0 && guard < chain.steps.length + 1; guard++) {
     const product = chain.steps[i];
-    const price = priceFor(product, currency, rates);
+    // El mismo precio que veria el comprador, impuesto incluido donde la
+    // pasarela lo suma: una simulacion que muestre el neto le miente al panel
+    // justo en el numero que importa. Sin `country` no hay pais que gravar, asi
+    // que sale el neto -- probarlo con IVA es `&country=GB`.
+    const price = precioVisible(priceFor(product, currency, rates), sp.country, pasarelaDeTienda(store));
     if (!price?.amount) { i = afterAccept(chain, i); continue; }
 
     const { data: content } = await db.from("products").select("postcompra_page,postcompra_html").eq("id", product.id).maybeSingle();

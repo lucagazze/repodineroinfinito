@@ -227,7 +227,55 @@ const da: RecoveryTexts = {
   unsubBody: "Du får kun mails om dine køb (downloads og kvitteringer).",
 };
 
-export const RECOVERY_TEXTS: Record<Locale, RecoveryTexts> = { it, en, es, "pt-BR": pt, fr, de, nl, da };
+const sv: RecoveryTexts = {
+  bannerOn: (p, u) => `−${p} % · din rabatt är tillagd · gäller till ${u}`,
+  bannerExpired: "Den här rabatten har gått ut: du ser ordinarie pris.",
+  bannerUsed: "Den här rabatten är redan använd: du ser ordinarie pris.",
+  bannerInvalid: "Den här rabattlänken är inte giltig: du ser ordinarie pris.",
+  normalPrice: "Ordinarie pris",
+  yourPrice: (p) => `Ditt pris med −${p} %`,
+  validUntil: (u) => `Rabatten gäller till ${u}.`,
+  bonusesTitle: "Ingår i din beställning",
+  footerWhy: (b) => `Du får det här mejlet eftersom du började ett köp hos ${b}.`,
+  unsubscribe: "Sluta få de här mejlen",
+  team: (b) => `Teamet på ${b}`,
+  fallback: {
+    subject: (p, n) => `${p}: din varukorg väntar, nu med ${n} % rabatt`,
+    preheader: (n) => `Vi har sparat din beställning med ${n} % rabatt.`,
+    headline: (n) => `Din beställning väntar, med ${n} % rabatt`,
+    intro: (f, p, n) => `${f ? `Hej ${f}, d` : "D"}u lämnade ${p} i varukorgen. Vi har sparat den till dig med ${n} % rabatt på det du valde.`,
+    cta: (n) => `Slutför min beställning (−${n} %)`,
+    closing: "Har du frågor, svara bara på det här mejlet — vi hjälper gärna till.",
+  },
+  unsubDone: (b) => `Du får inga fler sådana mejl från ${b}.`,
+  unsubBody: "Du får bara mejl om dina köp (nedladdningar och kvitton).",
+};
+
+const cs: RecoveryTexts = {
+  bannerOn: (p, u) => `−${p} % · sleva je uplatněna · platí do ${u}`,
+  bannerExpired: "Tato sleva vypršela: vidíte běžnou cenu.",
+  bannerUsed: "Tato sleva už byla použita: vidíte běžnou cenu.",
+  bannerInvalid: "Tento odkaz se slevou není platný: vidíte běžnou cenu.",
+  normalPrice: "Běžná cena",
+  yourPrice: (p) => `Vaše cena se slevou −${p} %`,
+  validUntil: (u) => `Sleva platí do ${u}.`,
+  bonusesTitle: "Součást vaší objednávky",
+  footerWhy: (b) => `Tento e-mail dostáváte, protože jste u ${b} začali nákup.`,
+  unsubscribe: "Odhlásit tyto e-maily",
+  team: (b) => `Tým ${b}`,
+  fallback: {
+    subject: (p, n) => `${p}: váš košík čeká, teď se slevou ${n} %`,
+    preheader: (n) => `Uložili jsme vám objednávku se slevou ${n} %.`,
+    headline: (n) => `Vaše objednávka čeká, se slevou ${n} %`,
+    intro: (f, p, n) => `${f ? `Dobrý den, ${f}, n` : "N"}echali jste ${p} v košíku. Uložili jsme vám jej se slevou ${n} % na to, co jste vybrali.`,
+    cta: (n) => `Dokončit objednávku (−${n} %)`,
+    closing: "Pokud máte dotaz, stačí odpovědět na tento e-mail — rádi pomůžeme.",
+  },
+  unsubDone: (b) => `Od ${b} už tyto e-maily dostávat nebudete.`,
+  unsubBody: "Budete dostávat jen e-maily k vašim nákupům (soubory ke stažení a doklady).",
+};
+
+export const RECOVERY_TEXTS: Record<Locale, RecoveryTexts> = { it, en, es, "pt-BR": pt, fr, de, nl, da, sv, cs };
 export const recoveryTexts = (l: string | null | undefined) => RECOVERY_TEXTS[(l ?? "") as Locale] ?? en;
 
 /** Fecha y hora de vencimiento en el idioma del comprador y, si se sabe, en su zona horaria. */

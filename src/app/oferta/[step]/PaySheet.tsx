@@ -76,6 +76,20 @@ export const PAY_COPY: Record<Locale, {
     pending: "Din betaling behandles stadig. Går den igennem, kommer alt på mail.",
     chooseHow: "Vælg, hvordan du vil betale:",
   },
+  sv: {
+    title: "Slutför ditt köp", secure: "Säker betalning · ett enda uttag", noThanks: "Nej tack", processing: "Betalningen behandlas…",
+    failed: "Betalningen gick inte igenom.", tryOther: "Prova ett annat betalsätt", added: "Tillagd i din beställning",
+    savedFailed: "Vi kunde inte dra beloppet från betalsättet du använde. Välj hur du vill betala:",
+    pending: "Din betalning behandlas fortfarande. Går den igenom kommer allt med e-post.",
+    chooseHow: "Välj hur du vill betala:",
+  },
+  cs: {
+    title: "Dokončete nákup", secure: "Bezpečná platba · jednorázová úhrada", noThanks: "Ne, děkuji", processing: "Platba se zpracovává…",
+    failed: "Platba neprošla.", tryOther: "Zkusit jiný způsob platby", added: "Přidáno k objednávce",
+    savedFailed: "Z uloženého způsobu platby se nám nepodařilo peníze stáhnout. Vyberte, jak chcete zaplatit:",
+    pending: "Vaše platba se stále zpracovává. Pokud projde, přijde vše e-mailem.",
+    chooseHow: "Vyberte, jak chcete zaplatit:",
+  },
 };
 
 /**

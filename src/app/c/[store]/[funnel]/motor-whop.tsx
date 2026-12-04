@@ -8,10 +8,10 @@ import { track as logEvent } from "@/lib/track-client";
 import { fbIds } from "@/components/MetaPixel";
 import type { Comprador, CtxMotor, Motor } from "./motores";
 import type { Props } from "./CheckoutClient";
-import { acentoDe, type Acento } from "@/lib/whop-acento";
+import { acentoDe, idiomaWhop, type Acento, type Idioma } from "@/lib/whop-acento";
 
-export { acentoDe };
-export type { Acento };
+export { acentoDe, idiomaWhop };
+export type { Acento, Idioma };
 
 /**
  * Cobrar con Whop.
@@ -31,11 +31,6 @@ export type { Acento };
 // Una sola carga para toda la pagina: loadWhop() en cada render volveria a bajar
 // el script y a recrear los iframes en cada cambio de estado.
 const whopElements = loadWhop();
-
-/** Los 12 idiomas que acepta el formulario de Whop; el resto cae a ingles. */
-export type Idioma = "en" | "es" | "zh" | "nl" | "pt" | "de" | "hu" | "it" | "fr" | "ja" | "pl" | "tr";
-const IDIOMAS: string[] = ["en","es","zh","nl","pt","de","hu","it","fr","ja","pl","tr"];
-export const idiomaWhop = (l: string): Idioma => (IDIOMAS.includes(l) ? (l as Idioma) : "en");
 
 /**
  * Si el formulario de Whop todavia esta cargando.

@@ -195,6 +195,40 @@ export async function resolveCurrency(storeId: string, country: string | null) {
   return "USD";
 }
 
+/**
+ * La moneda en la que ESTE checkout le puede cobrar a ESTE comprador.
+ *
+ * EL DEFECTO QUE ARREGLA, medido el 24/11/2026. Los mercados son de la TIENDA
+ * y los precios son del PRODUCTO, así que un mercado puede exigir una moneda
+ * que el embudo no tiene. Pasaba de verdad: `financestudylab` tiene el mercado
+ * AR → ARS, pero el kit en inglés sólo tiene precio en dólares. Para un
+ * argentino, `currencyFrom` devolvía ARS, `quoteFrom` no podía cotizar y la
+ * página hacía `notFound()`.
+ *
+ * O sea: **un comprador argentino veía un 404 en vez de un checkout.** No era
+ * un producto agotado ni una página mal enlazada; era una moneda que no existe
+ * para ese producto.
+ *
+ * La respuesta correcta ya estaba escrita en `currencyFrom`: «el resto paga en
+ * USD». El catálogo tiene base en dólares, así que si la moneda elegida no se
+ * puede cotizar se cae a USD, que es exactamente lo que ve cualquier país sin
+ * mercado propio. Sólo queda sin cotizar —y entonces sí, 404— un embudo cuyo
+ * producto no tiene ni precio en dólares, que es un producto roto.
+ *
+ * TIENE QUE USARLA TAMBIÉN EL COBRO, no sólo la página. La página muestra lo
+ * que decide esto y `/api/whop/pay` comprueba que la moneda del formulario sea
+ * la misma que la del cobro: si sólo cambiara la página, el comprador vería
+ * dólares, el servidor recalcularía pesos y contestaría «la moneda cambió,
+ * recargá» — un 404 convertido en un bucle de recarga, que es peor.
+ */
+export function monedaDelCheckout(
+  data: CheckoutData, country: string | null, rates: Record<string, number>,
+): string {
+  const elegida = resolveSettings(data.funnel.settings).currency || currencyFrom(data.markets, country, rates);
+  if (data.main && priceFor(data.main, elegida, rates)?.amount) return elegida;
+  return "USD";
+}
+
 /** Igual que resolveCurrency, con los mercados ya cargados. */
 export function currencyFrom(markets: CheckoutData["markets"], country: string | null, rates: Record<string, number>) {
   const cc = country?.toUpperCase();

@@ -73,6 +73,8 @@ export const PRESALE_NOTA: Record<Locale, (d: number) => string> = {
   de: (d) => `Noch kein Download \u2014 es kommt innerhalb von ${d} Tagen per E-Mail an diese Adresse. Du musst nichts tun.`,
   nl: (d) => `Nog geen download — het komt binnen ${d} dagen per e-mail op dit zelfde adres. Je hoeft niets te doen.`,
   da: (d) => `Ingen download endnu — den kommer på mail inden for ${d} dage, til denne samme adresse. Du skal ikke gøre noget.`,
+  sv: (d) => `Inget att ladda ner än — det kommer med e-post inom ${d === 1 ? "1 dag" : `${d} dagar`}, till den här samma adressen. Du behöver inte göra något.`,
+  cs: (d) => `Zatím není co stahovat — přijde e-mailem do ${d === 1 ? "1 dne" : `${d} dnů`} na tuto stejnou adresu. Nemusíte nic dělat.`,
 };
 
 export const SUB_NOTA: Record<Locale, string> = {
@@ -84,6 +86,8 @@ export const SUB_NOTA: Record<Locale, string> = {
   de: "Kein Download - sie kommt jeden Sonntag per E-Mail. Ihre erste Ausgabe ist die naechste.",
   nl: "Geen download: hij komt elke zondag per e-mail. Jouw eerste editie is de volgende die uitkomt.",
   da: "Ingen download: den kommer på mail hver søndag. Dit første nummer er det næste, der udkommer.",
+  sv: "Inget att ladda ner: den kommer med e-post varje söndag. Ditt första nummer är nästa som går ut.",
+  cs: "Není co stahovat: přijde e-mailem každou neděli. Vaše první číslo je to nejbližší.",
 };
 
 export const SUMMARY: Record<Locale, { title: string; total: string; free: string }> = {
@@ -95,6 +99,8 @@ export const SUMMARY: Record<Locale, { title: string; total: string; free: strin
   de: { title: "Bestellübersicht", total: "Gesamt", free: "Inklusive" },
   nl: { title: "Overzicht van je bestelling", total: "Totaal", free: "Inbegrepen" },
   da: { title: "Ordreoversigt", total: "I alt", free: "Inkluderet" },
+  sv: { title: "Ordersammanfattning", total: "Totalt", free: "Ingår" },
+  cs: { title: "Přehled objednávky", total: "Celkem", free: "V ceně" },
 };
 
 /** "Thank you, Anna!" o el título propio de la tienda ({nombre} = nombre de pila). */

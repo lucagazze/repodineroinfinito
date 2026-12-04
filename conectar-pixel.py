@@ -20,8 +20,17 @@ Se puede volver a correr: lo que dejes vacio no se toca.
 import getpass, json, os, pathlib, re, subprocess, sys, urllib.error, urllib.parse, urllib.request
 
 RAIZ    = pathlib.Path(__file__).parent
-TIENDA  = "financestudylab"
-PIXEL   = "4633079520296335"
+# Por defecto, Finance, que es para lo que se escribio. Se puede apuntar a otro
+# pixel sin tocar el fichero:
+#
+#   TIENDA=physicsstudylab PIXEL=2386547428803448 python3 conectar-pixel.py
+#
+# POR QUE HACIA FALTA: estaba clavado, y correrlo para el pixel de drones habria
+# guardado ese token en la fila de Finance. Un token valido en el pixel
+# equivocado no da error en ningun lado: las compras simplemente se reportan al
+# pixel de otra tienda y nadie se entera hasta mirar las cifras.
+TIENDA  = os.environ.get("TIENDA", "financestudylab")
+PIXEL   = os.environ.get("PIXEL", "4633079520296335")
 GRAPH   = "v21.0"
 
 
@@ -169,7 +178,24 @@ if token:
     if re.search(r"\s", token):
         sys.exit("\n  El token tiene espacios: se pego cortado o de mas. Volve a correr el script.\n")
     if not re.fullmatch(r"[A-Za-z0-9_-]{20,600}", token):
-        sys.exit("\n  El token tiene caracteres que no van. Copialo de nuevo entero.\n")
+        # DECIR QUE ESTA MAL, NO SOLO QUE ESTA MAL.
+        #
+        # Antes esto era un rebote ciego: con la entrada oculta, el que pega no
+        # ve nada y no tiene forma de saber si le sobro un caracter o pego tres
+        # veces. El fallo tipico aca es pegar de mas, y un token repetido pasa
+        # de 600 y cae en esta misma rama que un caracter raro.
+        raros = sorted({c for c in token if not re.match(r"[A-Za-z0-9_-]", c)})
+        partes = [f"largo: {len(token)} caracteres"]
+        if len(token) > 600:
+            partes.append("pasa de 600: parece pegado dos o tres veces")
+        if raros:
+            partes.append("caracteres que no corresponden: " +
+                          " ".join(repr(c) for c in raros[:8]))
+        if token.startswith("EAA") and token.count("EAA") > 1:
+            partes.append(f"«EAA» aparece {token.count('EAA')} veces: esta repetido")
+        sys.exit("\n  El token no tiene la forma de un token de Meta.\n    " +
+                 "\n    ".join(partes) +
+                 "\n\n  Copialo de nuevo, una sola vez, y volve a correr el script.\n")
     print(f"\n  largo: {len(token)} caracteres{'' if token.startswith('EAA') else '  (OJO: no empieza con EAA)'}")
 
     # CODIGO DE PRUEBA: hace falta ANTES de validar, no despues.
@@ -179,7 +205,15 @@ if token:
     Con el puesto, el evento va SOLO a esa pestania y no cuenta como compra.
     Se usa para validar el token sin ensuciarte los datos.
 """)
-    codigo = input("  codigo de prueba: ").strip()
+    # El codigo de prueba NO es un secreto: es un identificador que Meta muestra
+    # en "Probar eventos" y que solo sirve para que un evento no cuente como
+    # real. Si ya viene en el entorno, no se pregunta: cada pregunta de mas en
+    # un terminal con la entrada oculta es otra oportunidad de pegar donde no va.
+    codigo = os.environ.get("CODIGO", "").strip()
+    if codigo:
+        print(f"  codigo de prueba: {codigo}  (del entorno)")
+    else:
+        codigo = input("  codigo de prueba: ").strip()
     if not re.fullmatch(r"[A-Za-z0-9]{4,40}", codigo or ""):
         sys.exit("\n  Hace falta el codigo para validar sin mandar un evento real.\n")
 
@@ -231,7 +265,7 @@ print("""
     Tambien sale en la barra de direcciones como act=123456789012345.
     Pega solo los numeros, o con el act_ adelante: da igual.
 """)
-cuenta = input("  cuenta publicitaria (Enter para saltar): ").strip()
+cuenta = "" if os.environ.get("SIN_CUENTA") else input("  cuenta publicitaria (Enter para saltar): ").strip()
 if cuenta:
     cuenta = re.sub(r"^act_", "", cuenta.replace(" ", ""))
     if not re.fullmatch(r"\d{6,24}", cuenta):
@@ -261,8 +295,8 @@ if not fila and not cuenta:
 
 print("""
   Listo. Para comprobar que Meta recibe de verdad:
-    MCP_BASE=https://pay.financestudylab.com/api/mcp python3 mcp.py call test_pixel '{"store":"financestudylab","pixel_id":"%s"}'
+    MCP_BASE=https://pay.financestudylab.com/api/mcp python3 mcp.py call test_pixel '{"store":"%s","pixel_id":"%s"}'
   Con el codigo de prueba puesto, el evento aparece en "Eventos de prueba".
   Cuando funcione, saca el codigo para que empiecen a contar de verdad:
-    ... call upsert_pixel '{"store":"financestudylab","pixel_id":"%s","test_event_code":null}'
-""" % (PIXEL, PIXEL))
+    ... call upsert_pixel '{"store":"%s","pixel_id":"%s","test_event_code":null}'
+""" % (TIENDA, PIXEL, TIENDA, PIXEL))

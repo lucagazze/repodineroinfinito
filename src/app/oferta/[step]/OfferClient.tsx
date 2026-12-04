@@ -6,7 +6,8 @@ import type { OfferView } from "@/lib/postcompra-page";
 import { OTO_CSS } from "./oto.css";
 import { useOffer, type OfferMode } from "./useOffer";
 import { PreviewPill } from "./PreviewPill";
-import { PaySheet, PAY_COPY } from "./PaySheet";
+import { PAY_COPY } from "./PaySheet";
+import { OfferPaySheet } from "./OfferPaySheet";
 
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"] });
 // Un solo objeto: si cambia en cada render, React 19 reescribe el <style> cada vez.
@@ -345,7 +346,7 @@ export default function OfferClient({ view: v, mode, pillDetail, save }: { view:
         <p className="shint">{v.ctaNote}</p>
       </div>
 
-      {offer.sheetProps && <PaySheet {...offer.sheetProps} />}
+      <OfferPaySheet stripe={offer.sheetProps} whop={offer.whopSheetProps} />
     </div>
   );
 }

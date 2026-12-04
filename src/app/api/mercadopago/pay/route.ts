@@ -6,7 +6,7 @@ import { resolveSettings } from "@/lib/checkout-settings";
 import { resolveCartDiscount } from "@/lib/cart-discount";
 import { getPrevRates, getRates } from "@/lib/fx";
 import { pickLocale, type Locale } from "@/lib/i18n";
-import { currencyFrom, quoteFrom } from "@/lib/pricing";
+import { monedaDelCheckout, quoteFrom } from "@/lib/pricing";
 import { trackingFrom } from "@/lib/meta";
 import { conexionDe } from "@/lib/mercadopago-connect";
 import { crearPreferencia, type ItemPreferencia } from "@/lib/mercadopago";
@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
   const ajustes = resolveSettings(data.funnel.settings);
   const country = req.headers.get("x-vercel-ip-country")
     ?? (typeof body.country === "string" ? body.country.slice(0, 2) : null);
-  const currency = ajustes.currency || currencyFrom(data.markets, country, rates);
+  const currency = monedaDelCheckout(data, country, rates);
 
   if (typeof body.currency === "string" && body.currency.toUpperCase() !== currency) {
     return NextResponse.json({ error: "La moneda cambió, recargá la página", code: "currency" }, { status: 409 });

@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef } from "react";
 import type { OfferUi } from "@/lib/postcompra-page";
 import { useOffer, type OfferMode } from "./useOffer";
 import { PreviewPill } from "./PreviewPill";
-import { PaySheet, PAY_COPY } from "./PaySheet";
+import { PAY_COPY } from "./PaySheet";
+import { OfferPaySheet } from "./OfferPaySheet";
 
 /**
  * La OTO como landing propia (products.postcompra_html). El HTML ya viene sin
@@ -134,7 +135,7 @@ export default function HtmlOffer({
       <style dangerouslySetInnerHTML={STATE} />
       {offer.isPreview && <PreviewPill label={ui.pill} detail={pillDetail} />}
       <div ref={root} dangerouslySetInnerHTML={inner} />
-      {offer.sheetProps && <PaySheet {...offer.sheetProps} />}
+      <OfferPaySheet stripe={offer.sheetProps} whop={offer.whopSheetProps} />
     </>
   );
 }

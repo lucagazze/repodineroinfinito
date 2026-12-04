@@ -4,8 +4,9 @@ import { withBrand } from "@/lib/brand";
 import { after } from "next/server";
 import { db } from "@/lib/db";
 import { stripeForStore } from "@/lib/stripe";
-import { conexionDe } from "@/lib/whop";
+import { conexionDe, verPago } from "@/lib/whop";
 import { getRates, priceFor } from "@/lib/fx";
+import { precioVisible } from "@/lib/vat";
 import { resolveChain, resolveStep, afterAccept, afterDecline } from "@/lib/postpurchase";
 import { orderViewable, recordUpsell } from "@/lib/upsell";
 import { logUpsellEvent } from "@/lib/upsell-events";
@@ -25,14 +26,19 @@ export default async function Oferta({
   searchParams,
 }: {
   params: Promise<{ step: string }>;
-  searchParams: Promise<{ session_id?: string; payment_intent?: string; upsell_return?: string }>;
+  searchParams: Promise<{ session_id?: string; payment_intent?: string; upsell_return?: string; payment?: string; status?: string }>;
 }) {
   const { step } = await params;
   const sp = await searchParams;
   // Vuelta de una redirección de pago del upsell (Amazon Pay, Cash App…):
   // Stripe agrega ?payment_intent= del UPSELL; el pedido sigue siendo session_id.
   const upsellPi = sp.upsell_return === "1" && /^pi_[A-Za-z0-9]+$/.test(sp.payment_intent ?? "") ? sp.payment_intent! : null;
-  const session_id = upsellPi ? sp.session_id : refOf(sp);
+  // Lo mismo con Whop, que usa otros nombres: a la vuelta del 3DS agrega
+  // `payment` y `status`. El pedido sigue siendo `session_id`, y por eso se
+  // fuerza: si no, `refOf` podría tomar el id del PAGO como referencia del
+  // PEDIDO en cuanto alguien cambie el orden de sus candidatos.
+  const upsellWhop = sp.upsell_return === "1" && /^pay_[A-Za-z0-9]+$/.test(sp.payment ?? "") ? sp.payment! : null;
+  const session_id = upsellPi || upsellWhop ? sp.session_id : refOf(sp);
   const idx = Number(step);
   if (!session_id || Number.isNaN(idx)) redirect("/");
 
@@ -90,8 +96,39 @@ export default async function Oferta({
     }
   }
 
-  // Vista de la oferta: base de la tasa de aceptación del panel.
-  if (!returned) await logUpsellEvent({ storeId: order.store_id, orderId: order.id, ppFunnelId: chain.ppFunnelId, productId: product.id, event: "view" });
+  /*
+   * VUELTA DEL 3D SECURE DE LA HOJA DE WHOP.
+   *
+   * No se registra nada acá, y la diferencia con Stripe es de fondo: con Whop
+   * el renglón del pedido lo escribe el webhook `payment.succeeded` y NADIE
+   * más (ver whop-events). Así que lo único que se decide en esta pantalla es
+   * si el pago quedó en pie o no:
+   *
+   *   en pie  -> `settlePi`, y el navegador pregunta a nuestra base hasta que
+   *              el renglón aparezca. Es el mismo cierre del cobro de 1 clic.
+   *   caído   -> `returned: "failed"`, y se le vuelve a abrir la hoja.
+   *
+   * Se comprueba que el pago sea de ESTE pedido y de ESTE producto antes de
+   * creerle a un parámetro de la barra de direcciones.
+   */
+  let settlePi: string | null = null;
+  if (upsellWhop && whop) {
+    const pago = await verPago(whop.apiKey, upsellWhop).catch(() => null);
+    const meta = pago?.metadata ?? {};
+    if (pago && meta.order === order.id && meta.kind === "upsell" && meta.product === product.slug) {
+      settlePi = ["paid", "succeeded", "processing", "pending", "open"].includes(String(pago.status))
+        ? `whop:${pago.id}` : null;
+      if (!settlePi) returned = "failed";
+    } else {
+      // El pago no es de esta oferta: no se le dice que pagó algo que no pagó.
+      returned = "failed";
+    }
+  }
+
+  // Vista de la oferta: base de la tasa de aceptación del panel. Volver de un
+  // 3DS no es una vista nueva: contarla inflaría el denominador de la tasa de
+  // aceptación justo con los compradores que SÍ estaban pagando.
+  if (!returned && !settlePi) await logUpsellEvent({ storeId: order.store_id, orderId: order.id, ppFunnelId: chain.ppFunnelId, productId: product.id, event: "view" });
 
   const currency = order.currency ?? "USD";
   const price = priceFor(product, currency, await getRates());
@@ -109,6 +146,29 @@ export default async function Oferta({
   ]);
   const buyerCountry = (who?.country as string | null) ?? null;
 
+  /* EL PRECIO EN PANTALLA ES EL QUE VA A PAGAR LA TARJETA, Y ESO DEPENDE DE LA
+   * PASARELA.
+   *
+   * `priceFor` devuelve el NETO. Con Whop eso no es lo que se cobra: el plan
+   * del post-pago lleva `tax_type: "exclusive"` y `collect_tax: true`, asi que
+   * Whop le suma el IVA del pais ENCIMA -- un plan de 9,99 son 11,99 en la
+   * tarjeta de un comprador britanico. Comprobado el 24/11/2026 leyendo los
+   * planes vivos de la cuenta: los siete salen "exclusive"/true.
+   *
+   * Mostrar el neto repetia, del otro lado del embudo, el defecto que ya costo
+   * pauta en el checkout (ver src/lib/vat.ts): un numero en pantalla que no
+   * coincide con el cobro. Y el post-pago es la pantalla donde el comprador no
+   * vuelve a escribir la tarjeta -- se la cobran con un clic.
+   *
+   * CON STRIPE EL RECARGO NO EXISTE. La app crea el PaymentIntent por el
+   * importe exacto y no hay `automatic_tax` en ningun lado del repo: ahi el
+   * neto SI es lo que se cobra, y sumarle el IVA a la pantalla seria crear el
+   * mismo defecto al reves. Por eso la pregunta no es «la oferta lleva IVA»
+   * sino «quien lo cobra», y la contesta la pasarela DEL PEDIDO, igual que el
+   * `livemode` de mas arriba. Hoy los 56 pedidos pagos son de Whop.
+   */
+  const mostrado = precioVisible(price, buyerCountry, pasarelaDePedido(order));
+
   // Siempre el idioma en que compró: nunca se mezcla con el del navegador.
   const locale = ((order.locale as Locale) ?? DEFAULT_LOCALE) as Locale;
 
@@ -125,7 +185,7 @@ export default async function Oferta({
         product={product}
         content={content}
         locale={locale}
-        price={price}
+        price={mostrado}
         buyerName={(order.name as string | null) ?? null}
         orderId={order.id}
         orderNumber={orderRef({ id: order.id, number: who?.number, status: who?.status })}
@@ -133,6 +193,10 @@ export default async function Oferta({
         mode={{
           kind: "live", sessionId: session_id, orderId: order.id, productSlug: product.slug, next, acceptNext, publishableKey,
           locale, productName: product.short_name || product.name, returned,
+          // La cuenta de Whop NO viaja acá: la manda /api/upsell dentro de
+          // `sheet`, junto con el importe, para que el navegador no tenga dos
+          // fuentes de la misma verdad.
+          settlePi,
           buyer: { email: (order.email as string | null) ?? null, name: (order.name as string | null) ?? null, country: buyerCountry },
         }}
       />

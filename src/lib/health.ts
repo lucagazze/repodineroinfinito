@@ -1,4 +1,4 @@
-import { db } from "./db";
+import { type Store, db } from "./db";
 import { decrypt } from "./secrets";
 import { stripeWith } from "./stripe";
 import { loadCheckoutFresh } from "./checkout-data";
@@ -22,6 +22,8 @@ import { webhookUrl } from "./stripe-connect";
  *  - la cadena post-compra de cada checkout activo resuelve y lo que ofrece
  *    tiene precio.
  */
+
+import { pasarelaDeTienda } from "@/lib/pasarela";
 
 export type HealthCheck = { name: string; ok: boolean; detail?: string; ms?: number; slow?: boolean };
 
@@ -111,7 +113,7 @@ export async function checkoutHealth(): Promise<{ ok: boolean; checks: HealthChe
 
   const { data: funnels, error } = await db
     .from("funnels")
-    .select("id,slug,settings,stores!inner(id,slug,active)")
+    .select("id,slug,settings,stores!inner(id,slug,active,gateway)")
     .eq("active", true)
     .eq("stores.active", true);
   if (error) return { ok: false, checks: [...checks, { name: "funnels", ok: false, detail: error.message }] };
@@ -120,7 +122,7 @@ export async function checkoutHealth(): Promise<{ ok: boolean; checks: HealthChe
   const [stripe, perFunnel] = await Promise.all([
     stripeChecks().catch((e) => [{ name: "stripe", ok: false, detail: (e as Error).message }] as HealthCheck[]),
     inBatches(funnels ?? [], 8, async (f) => {
-      const st = f.stores as unknown as { id: string; slug: string };
+      const st = f.stores as unknown as { id: string; slug: string; gateway: Store["gateway"] };
       const settings = resolveSettings(f.settings);
       // La moneda base del checkout (la fija de la oferta, o USD): la que siempre tiene que tener precio.
       const currency = settings.currency || "USD";
@@ -139,6 +141,23 @@ export async function checkoutHealth(): Promise<{ ok: boolean; checks: HealthChe
         const first = firstPending(chain);
         const noPrice = chain.steps.filter((p, i) => chain.meta[i]?.active !== false && !priceFor(p, currency, rates)?.amount).map((p) => p.slug);
         if (noPrice.length) throw new Error(`sin precio en ${currency}: ${noPrice.join(", ")}`);
+        /*
+         * Y QUE SE PUEDA COBRAR, no sólo que tenga precio.
+         *
+         * Con Whop el cobro de 1 clic manda un PLAN, así que un escalón sin
+         * `whop_plan_id` se le ofrece al comprador y contesta `not_available`
+         * cuando aprieta comprar. Eso le pasó a los tres escalones de química
+         * entre el 14 y el 24/11/2026 sin que ninguna herramienta lo dijera:
+         * el control miraba el precio, que estaba perfecto.
+         *
+         * La condición es LA MISMA que usa /api/upsell para rendirse, a
+         * propósito: un control que mire algo parecido pero no igual da verde
+         * mientras el comprador se va.
+         */
+        const sinPlan = pasarelaDeTienda(st) !== "whop" ? [] : chain.steps
+          .filter((p, i) => chain.meta[i]?.active !== false && !(p.whop_plan_ids?.[currency] || p.whop_plan_id))
+          .map((p) => p.slug);
+        if (sinPlan.length) throw new Error(`sin plan de Whop: ${sinPlan.join(", ")}`);
         return `${chain.name ?? "cadena simple"} · ${chain.steps.length} pasos · primero ${first >= 0 ? chain.steps[first].slug : "—"}`;
       })));
       return out;

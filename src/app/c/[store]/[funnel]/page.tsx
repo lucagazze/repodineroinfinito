@@ -3,7 +3,7 @@ import { pasarelaParaComprador } from "@/lib/pasarela";
 import { brandFor } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import { quoteFrom, bumpOffersFrom, currencyFrom, AVISO_PREVENTA_EN_CHECKOUT } from "@/lib/pricing";
+import { quoteFrom, bumpOffersFrom, monedaDelCheckout, AVISO_PREVENTA_EN_CHECKOUT } from "@/lib/pricing";
 import { pickLocale, T, type Locale } from "@/lib/i18n";
 import { db, legalOf } from "@/lib/db";
 import { getRates } from "@/lib/fx";
@@ -69,7 +69,7 @@ export default async function CheckoutPage({
   });
 
   // Moneda fija de la oferta (settings.currency) o la del país del comprador.
-  const currency = settings.currency || currencyFrom(data.markets, country, rates);
+  const currency = monedaDelCheckout(data, country, rates);
   // Descuento del mail de carrito abandonado (?r=…): se verifica acá para mostrarlo y otra vez en /api/pi al cobrar.
   const disc = !preview ? await resolveCartDiscount(sp.r, data.funnel.id) : null;
   const recovery = disc?.ok ? { pct: disc.pct, bumpSlugs: disc.bumps } : null;

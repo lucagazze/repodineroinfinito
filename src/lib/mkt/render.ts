@@ -1,7 +1,7 @@
 import { legalOf, type Product } from "../db";
 import { brandFor, withBrand } from "../brand";
 import { loadCheckoutFresh, type CheckoutData } from "../checkout-data";
-import { quoteFrom, currencyFrom } from "../pricing";
+import { quoteFrom, monedaDelCheckout } from "../pricing";
 import { resolveSettings } from "../checkout-settings";
 import { getRates } from "../fx";
 import { money, type Locale } from "../i18n";
@@ -115,7 +115,7 @@ export async function renderCampaign(a: RenderArgs): Promise<Rendered> {
     const main = data.main as Product;
     if (ownsProduct(owned, main)) return null;
     const set = resolveSettings(data.funnel.settings);
-    const cur = set.currency || currencyFrom(data.markets, country, rates);
+    const cur = monedaDelCheckout(data, country, rates);
     const disc = a.discount && a.discount.pct > 0 ? { pct: a.discount.pct, bumpSlugs: [] as string[] } : null;
     const q = quoteFrom(data, { currency: cur, bumpSlugs: [], rates, recovery: disc });
     if (!q) { notes.push(`«${item.shortName}» no tiene precio en ${cur}: no se muestra`); return null; }

@@ -11,7 +11,7 @@ export const CATALOG_LANGS = ["en", "it", "fr", "de", "es"] as const;
 export type CatalogLang = (typeof CATALOG_LANGS)[number];
 
 /** Fecha de la última revisión de los textos legales (se muestra localizada). */
-export const LAST_UPDATED = "2026-10-05";
+export const LAST_UPDATED = "2026-11-24";
 
 export function isCatalogLang(v: unknown): v is CatalogLang {
   return typeof v === "string" && (CATALOG_LANGS as readonly string[]).includes(v);
@@ -41,7 +41,7 @@ export type SectionId =
   | "who" | "acceptance" | "products" | "prices" | "secure" | "refunds" | "promotions"
   | "eligibility" | "ip" | "results" | "law" | "contact"
   | "data" | "use" | "third" | "security" | "retention" | "rights"
-  | "refundFull" | "beforeDispute" | "delivery";
+  | "refundFull" | "beforeDispute" | "delivery" | "presale";
 
 type Section = { title: string; body: (c: LegalCtx) => string[] };
 
@@ -50,7 +50,7 @@ export type DocId = "terms" | "privacy" | "refund";
 export const DOCS: Record<DocId, SectionId[]> = {
   terms: ["who", "acceptance", "products", "prices", "secure", "refunds", "promotions", "eligibility", "ip", "results", "law", "contact"],
   privacy: ["who", "data", "use", "third", "security", "retention", "rights", "contact"],
-  refund: ["who", "refundFull", "beforeDispute", "delivery", "eligibility", "promotions", "contact"],
+  refund: ["who", "refundFull", "presale", "beforeDispute", "delivery", "eligibility", "promotions", "contact"],
 };
 
 type Card = { title: string; body: string; link: string };
@@ -319,8 +319,17 @@ const en: CatalogTexts = (() => {
         title: "Refunds and disputes",
         body: (c) => [
           `We offer a ${c.days}-day guarantee counted from the purchase date for genuine problems with the product: a file that does not open or is damaged, content that does not match what the sales page describes, a duplicate charge or a product that was never delivered. In those cases write to ${c.email} from the email used at checkout, quote your order number and tell us what happened: we fix it or refund you.`,
-          "The guarantee does not cover reasons unrelated to the product itself. All our products are digital books in PDF format, delivered instantly, and nothing is shipped physically: we do not issue refunds for having expected a printed book, for not having read the product description before buying, or for a change of mind once the files have been delivered.",
-          "Refunds are issued to the original payment method, usually within 5 to 10 business days depending on your bank or card issuer. After the guarantee period no refunds are issued, as these are digital products with immediate access.",
+          "The guarantee does not cover reasons unrelated to the product itself. All our products are digital books in PDF format and nothing is shipped physically: we do not issue refunds for having expected a printed book, for not having read the product description before buying, or for a change of mind once the files have been delivered.",
+          "Refunds are issued to the original payment method, usually within 5 to 10 business days depending on your bank or card issuer. After the guarantee period no refunds are issued, as these are digital products.",
+        ],
+      },
+      presale: {
+        title: "Pre-orders",
+        body: (c) => [
+          "A pre-order is a product whose file is not finished yet. When one is on sale, the checkout labels it as a pre-order and states the delivery window before you pay. Everything else on this page applies to it as well, with two additions.",
+          "Before the file reaches you, you can cancel for a full refund at any time and for any reason. You are not bound by the guarantee window while you are waiting, and you do not have to give a reason.",
+          `For a pre-order the ${c.days} days are counted from the day the file is delivered, not from the day you paid: waiting for the book never shortens the time you have to decide about it.`,
+          `If the delivery window passes and you have not received the file, write to ${c.email} and we will either deliver it or refund you, whichever you prefer.`,
         ],
       },
       beforeDispute: {
@@ -538,8 +547,17 @@ const it: CatalogTexts = (() => {
         title: "Rimborsi e contestazioni",
         body: (c) => [
           `Offriamo una garanzia di ${c.days} giorni dalla data di acquisto per problemi reali con il prodotto: un file che non si apre o è danneggiato, un contenuto che non corrisponde a quanto descritto nella pagina di vendita, un addebito doppio o un prodotto mai consegnato. In questi casi scrivi a ${c.email} dall’indirizzo email usato al checkout, indicando il numero d’ordine e spiegandoci cosa è successo: risolviamo il problema o ti rimborsiamo.`,
-          "La garanzia non copre motivi estranei al prodotto. Tutti i nostri prodotti sono libri digitali in formato PDF, consegnati subito, e non viene spedito nulla: non effettuiamo rimborsi per aver pensato che fosse un libro stampato, per non aver letto la descrizione del prodotto prima dell’acquisto o per un ripensamento dopo la consegna dei file.",
-          "I rimborsi vengono effettuati sul metodo di pagamento originale, di solito entro 5-10 giorni lavorativi a seconda della banca o dell’emittente della carta. Trascorso il periodo di garanzia non sono previsti rimborsi, trattandosi di prodotti digitali con accesso immediato.",
+          "La garanzia non copre motivi estranei al prodotto. Tutti i nostri prodotti sono libri digitali in formato PDF e non viene spedito nulla: non effettuiamo rimborsi per aver pensato che fosse un libro stampato, per non aver letto la descrizione del prodotto prima dell’acquisto o per un ripensamento dopo la consegna dei file.",
+          "I rimborsi vengono effettuati sul metodo di pagamento originale, di solito entro 5-10 giorni lavorativi a seconda della banca o dell’emittente della carta. Trascorso il periodo di garanzia non sono previsti rimborsi, trattandosi di prodotti digitali.",
+        ],
+      },
+      presale: {
+        title: "Prevendite",
+        body: (c) => [
+          "Una prevendita è un prodotto il cui file non è ancora finito. Quando è in vendita, il checkout lo indica come prevendita e dichiara i tempi di consegna prima del pagamento. Tutto il resto di questa pagina vale anche per la prevendita, con due aggiunte.",
+          "Prima di ricevere il file puoi annullare in qualsiasi momento e per qualsiasi motivo, con rimborso completo. Durante l’attesa non sei vincolato al periodo di garanzia e non devi dare spiegazioni.",
+          `Per una prevendita i ${c.days} giorni si contano dal giorno in cui il file viene consegnato, non dal giorno del pagamento: aspettare il libro non riduce mai il tempo che hai per decidere.`,
+          `Se i tempi dichiarati scadono e non hai ricevuto il file, scrivi a ${c.email}: lo consegniamo o ti rimborsiamo, come preferisci.`,
         ],
       },
       beforeDispute: {
@@ -758,8 +776,17 @@ const frRaw: CatalogTexts = (() => {
         title: "Remboursements et litiges",
         body: (c) => [
           `Nous offrons une garantie de ${c.days} jours à compter de la date d’achat pour les problèmes réels liés au produit : un fichier qui ne s’ouvre pas ou est endommagé, un contenu qui ne correspond pas à la description de la page de vente, un double prélèvement ou un produit jamais livré. Dans ces cas, écrivez à ${c.email} depuis l’adresse e-mail utilisée lors du paiement, en indiquant votre numéro de commande et ce qui s’est passé : nous réglons le problème ou nous vous remboursons.`,
-          "La garantie ne couvre pas les motifs étrangers au produit. Tous nos produits sont des livres numériques au format PDF, livrés immédiatement, et rien n’est expédié : nous ne remboursons pas parce que vous attendiez un livre imprimé, parce que vous n’avez pas lu la description du produit avant l’achat, ni pour un changement d’avis une fois les fichiers livrés.",
-          "Les remboursements sont effectués sur le moyen de paiement d’origine, généralement sous 5 à 10 jours ouvrés selon votre banque ou l’émetteur de votre carte. Passé le délai de garantie, aucun remboursement n’est accordé, s’agissant de produits numériques à accès immédiat.",
+          "La garantie ne couvre pas les motifs étrangers au produit. Tous nos produits sont des livres numériques au format PDF et rien n’est expédié : nous ne remboursons pas parce que vous attendiez un livre imprimé, parce que vous n’avez pas lu la description du produit avant l’achat, ni pour un changement d’avis une fois les fichiers livrés.",
+          "Les remboursements sont effectués sur le moyen de paiement d’origine, généralement sous 5 à 10 jours ouvrés selon votre banque ou l’émetteur de votre carte. Passé le délai de garantie, aucun remboursement n’est accordé, s’agissant de produits numériques.",
+        ],
+      },
+      presale: {
+        title: "Préventes",
+        body: (c) => [
+          "Une prévente est un produit dont le fichier n’est pas encore terminé. Lorsqu’une prévente est en vente, la page de paiement l’indique comme telle et précise le délai de livraison avant le paiement. Tout le reste de cette page s’y applique également, avec deux ajouts.",
+          "Avant de recevoir le fichier, vous pouvez annuler à tout moment et pour n’importe quel motif, avec remboursement intégral. Pendant l’attente, vous n’êtes pas tenu par le délai de garantie et vous n’avez pas à donner de raison.",
+          `Pour une prévente, les ${c.days} jours sont comptés à partir du jour de la livraison du fichier, et non du jour du paiement : attendre le livre ne réduit jamais le temps dont vous disposez pour décider.`,
+          `Si le délai annoncé est dépassé et que vous n’avez pas reçu le fichier, écrivez à ${c.email} : nous le livrons ou nous vous remboursons, à votre choix.`,
         ],
       },
       beforeDispute: {
@@ -996,8 +1023,17 @@ const de: CatalogTexts = (() => {
         title: "Rückerstattungen und Rückbuchungen",
         body: (c) => [
           `Wir bieten ab Kaufdatum ${c.days} Tage Garantie bei echten Problemen mit dem Produkt: eine Datei, die sich nicht öffnen lässt oder beschädigt ist, ein Inhalt, der nicht der Beschreibung auf der Verkaufsseite entspricht, eine doppelte Abbuchung oder ein nie geliefertes Produkt. Schreiben Sie in diesen Fällen von der beim Checkout verwendeten E-Mail-Adresse an ${c.email}, nennen Sie Ihre Bestellnummer und schildern Sie, was passiert ist: Wir beheben das Problem oder erstatten Ihnen den Betrag.`,
-          "Die Garantie gilt nicht für Gründe, die nichts mit dem Produkt selbst zu tun haben. Alle unsere Produkte sind digitale Bücher im PDF-Format, die sofort geliefert werden; es wird nichts verschickt. Wir erstatten nicht, weil ein gedrucktes Buch erwartet wurde, weil die Produktbeschreibung vor dem Kauf nicht gelesen wurde, oder bei einer Meinungsänderung nach der Lieferung der Dateien.",
-          "Erstattungen erfolgen auf das ursprüngliche Zahlungsmittel, in der Regel innerhalb von 5 bis 10 Werktagen, je nach Bank oder Kartenaussteller. Nach Ablauf der Garantiezeit erfolgen keine Erstattungen, da es sich um digitale Produkte mit sofortigem Zugang handelt.",
+          "Die Garantie gilt nicht für Gründe, die nichts mit dem Produkt selbst zu tun haben. Alle unsere Produkte sind digitale Bücher im PDF-Format; es wird nichts verschickt. Wir erstatten nicht, weil ein gedrucktes Buch erwartet wurde, weil die Produktbeschreibung vor dem Kauf nicht gelesen wurde, oder bei einer Meinungsänderung nach der Lieferung der Dateien.",
+          "Erstattungen erfolgen auf das ursprüngliche Zahlungsmittel, in der Regel innerhalb von 5 bis 10 Werktagen, je nach Bank oder Kartenaussteller. Nach Ablauf der Garantiezeit erfolgen keine Erstattungen, da es sich um digitale Produkte handelt.",
+        ],
+      },
+      presale: {
+        title: "Vorverkauf",
+        body: (c) => [
+          "Ein Vorverkauf ist ein Produkt, dessen Datei noch nicht fertig ist. Wenn ein solches Produkt angeboten wird, kennzeichnet der Checkout es als Vorverkauf und nennt den Lieferzeitraum vor der Zahlung. Alles Weitere auf dieser Seite gilt auch dafür, mit zwei Ergänzungen.",
+          "Bevor die Datei bei Ihnen ankommt, können Sie jederzeit und ohne Angabe von Gründen stornieren und erhalten den vollen Betrag zurück. Während der Wartezeit sind Sie nicht an die Garantiefrist gebunden.",
+          `Bei einem Vorverkauf werden die ${c.days} Tage ab dem Tag der Lieferung gezählt, nicht ab dem Tag der Zahlung: Das Warten auf das Buch verkürzt niemals die Zeit, die Ihnen für die Entscheidung bleibt.`,
+          `Wenn der genannte Zeitraum verstreicht und Sie die Datei nicht erhalten haben, schreiben Sie an ${c.email}: Wir liefern sie oder erstatten Ihnen den Betrag, ganz wie Sie möchten.`,
         ],
       },
       beforeDispute: {
@@ -1216,8 +1252,17 @@ const es: CatalogTexts = (() => {
         title: "Reembolsos y disputas",
         body: (c) => [
           `Ofrecemos una garantía de ${c.days} días contados desde la fecha de compra para problemas reales con el producto: un archivo que no abre o está dañado, un contenido que no coincide con lo descrito en la página de venta, un cobro duplicado o un producto que nunca se entregó. En esos casos escriba a ${c.email} desde el correo electrónico utilizado en la compra, indicando su número de pedido y qué sucedió: lo solucionamos o le reembolsamos.`,
-          "La garantía no cubre motivos ajenos al producto. Todos nuestros productos son libros digitales en formato PDF, entregados al instante, y no se envía nada físico: no realizamos reembolsos por haber esperado un libro impreso, por no haber leído la descripción del producto antes de comprar ni por arrepentimiento una vez entregados los archivos.",
-          "Los reembolsos se realizan al medio de pago original, normalmente en un plazo de 5 a 10 días hábiles según su banco o el emisor de su tarjeta. Una vez vencido el plazo de garantía no se realizan reembolsos, ya que se trata de productos digitales de acceso inmediato.",
+          "La garantía no cubre motivos ajenos al producto. Todos nuestros productos son libros digitales en formato PDF y no se envía nada físico: no realizamos reembolsos por haber esperado un libro impreso, por no haber leído la descripción del producto antes de comprar ni por arrepentimiento una vez entregados los archivos.",
+          "Los reembolsos se realizan al medio de pago original, normalmente en un plazo de 5 a 10 días hábiles según su banco o el emisor de su tarjeta. Una vez vencido el plazo de garantía no se realizan reembolsos, ya que se trata de productos digitales.",
+        ],
+      },
+      presale: {
+        title: "Preventas",
+        body: (c) => [
+          "Una preventa es un producto cuyo archivo todavía no está terminado. Cuando hay una a la venta, la página de pago la señala como preventa e indica el plazo de entrega antes de pagar. Todo lo demás de esta página también se le aplica, con dos añadidos.",
+          "Antes de que el archivo llegue, puede cancelar en cualquier momento y por cualquier motivo, con reembolso completo. Mientras espera no está sujeto al plazo de garantía y no tiene que dar explicaciones.",
+          `En una preventa los ${c.days} días se cuentan desde el día en que se entrega el archivo, no desde el día del pago: esperar el libro nunca le acorta el tiempo que tiene para decidir.`,
+          `Si vence el plazo indicado y no ha recibido el archivo, escriba a ${c.email}: se lo entregamos o le reembolsamos, lo que prefiera.`,
         ],
       },
       beforeDispute: {

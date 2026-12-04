@@ -13,8 +13,9 @@
     "check:links": "node --experimental-strip-types scripts/check-public-url.mjs",
     "test:pujas": "node --experimental-strip-types --test scripts/test-pujas.mjs",
     "test:autopilot": "node --experimental-strip-types --test scripts/test-autopilot.mjs",
-    "test": "npm run check:links && npm run test:vat && npm run test:order-ref && npm run test:pujas && npm run test:autopilot && npm run test:whop && npm run test:idem && npm run test:bumps && npm run test:acento && npm run test:montos && npm run test:entrega-propia && npm run test:origen-landing && npm run test:catalog-urls && npm run test:product-cols",
+    "test": "npm run check:links && npm run test:vat && npm run test:hoja && npm run test:moneda && npm run test:order-ref && npm run test:pujas && npm run test:autopilot && npm run test:whop && npm run test:idem && npm run test:bumps && npm run test:acento && npm run test:montos && npm run test:entrega-propia && npm run test:origen-landing && npm run test:catalog-urls && npm run test:product-cols && npm run test:preventa",
     "deploy:safe": "bash scripts/deploy-safe.sh",
+    "test:preventa": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs scripts/test-preventa.mjs",
     "test:whop": "node --experimental-strip-types scripts/check-whop-firma.mjs",
     "test:acento": "node --experimental-strip-types scripts/check-whop-acento.mjs",
     "test:idem": "node --experimental-strip-types scripts/check-whop-idem.mjs",
@@ -25,7 +26,9 @@
     "test:entrega-propia": "node --experimental-strip-types --test scripts/test-entrega-propia.mjs",
     "test:origen-landing": "node --experimental-strip-types --test scripts/test-origen-landing.mjs",
     "test:catalog-urls": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-catalog-urls.mjs",
-    "test:product-cols": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-product-cols.mjs"
+    "test:product-cols": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-product-cols.mjs",
+    "test:hoja": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-upsell-sheet.mjs",
+    "test:moneda": "node --experimental-strip-types --import ./scripts/ts-resolve.mjs --test scripts/test-moneda.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "^2.3.1",

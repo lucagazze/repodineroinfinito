@@ -45,3 +45,28 @@ export const vatOn = (amount: number, country: string | null | undefined): numbe
 /** El importe tal como lo va a ver la tarjeta. */
 export const withVat = (amount: number, country: string | null | undefined): number =>
   Math.round((amount + vatOn(amount, country)) * 100) / 100;
+
+/**
+ * El precio tal como hay que MOSTRARLO en una oferta post-compra.
+ *
+ * `priceFor` devuelve el neto, y si el neto es o no lo que se cobra depende de
+ * la pasarela DEL PEDIDO:
+ *
+ *   whop   -> el plan del post-pago es `tax_type: "exclusive"`, asi que Whop
+ *             suma el impuesto encima. Lo que paga la tarjeta es el bruto.
+ *   stripe -> el PaymentIntent se crea por el importe exacto y no hay
+ *             `automatic_tax` en el repo. Lo que paga la tarjeta es el neto.
+ *
+ * Por eso esto recibe la pasarela y no una bandera: la pregunta no es «la
+ * oferta lleva impuesto» sino «quien lo cobra». Mostrar el bruto donde cobra
+ * Stripe seria el mismo defecto del checkout al reves.
+ */
+export const precioVisible = <P extends { amount: number | null; compare_at: number | null }>(
+  price: P | null,
+  country: string | null | undefined,
+  pasarela: string | null | undefined,
+): P | null => {
+  if (!price || pasarela !== "whop") return price;
+  const con = (n: number | null) => (n == null ? n : withVat(Number(n), country));
+  return { ...price, amount: con(price.amount), compare_at: con(price.compare_at) };
+};

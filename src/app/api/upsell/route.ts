@@ -8,6 +8,7 @@ import { resolveChain } from "@/lib/postpurchase";
 import { orderChargeable, recordUpsell, aceptarUpsellDePrueba } from "@/lib/upsell";
 import { cobrarGuardada, conexionDe } from "@/lib/whop";
 import { orderRefColumn } from "@/lib/order-ref";
+import { hojaWhop } from "@/lib/upsell-sheet";
 
 export const runtime = "nodejs";
 
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest) {
   const { col, value: refValor } = orderRefColumn(ref);
   const { data: order } = await db
     .from("orders")
-    .select("id,store_id,funnel_id,pp_funnel_id,provider,stripe_customer,currency,status,email,whop_member_id,whop_payment_method_id")
+    .select("id,store_id,funnel_id,pp_funnel_id,provider,stripe_customer,currency,country,status,email,whop_member_id,whop_payment_method_id")
     .eq(col, refValor)
     .maybeSingle();
 
@@ -301,14 +302,23 @@ function safeReturnUrl(raw: string | undefined, req: NextRequest) {
  *  2. El cobro es ASINCRONO. La respuesta trae el pago ABIERTO; lo que entro
  *     lo dice el webhook `payment.succeeded`. Nunca se contesta `ok: true`
  *     desde aca: seria prometerle al comprador un cobro que puede no entrar.
- *  3. No hay hoja de pago de respaldo. Si la tarjeta guardada falla, la
- *     respuesta lo dice y la pagina ofrece seguir sin el extra.
+ *  3. La hoja de respaldo no es de Stripe. Si la tarjeta guardada falla —o si
+ *     no hay ninguna— la respuesta trae `sheet`, y la pagina abre el
+ *     formulario de Whop con ese importe. Lo cobra /api/upsell/whop.
+ *
+ *     Una excepcion a proposito: `not_available` (el producto sin plan) NO
+ *     lleva hoja, aunque la hoja cobra un importe suelto y podria venderlo
+ *     igual. Un escalon sin plan es un defecto de configuracion, y taparlo con
+ *     la hoja lo volveria invisible mientras la venta entra — justo el patron
+ *     que ya costo caro tres veces en este repo. Lo delata el control de salud
+ *     (`postcompra:` en src/lib/health.ts), que avisa cada dos minutos.
  */
 async function cobrarConWhop(
   req: NextRequest,
   body: { productSlug?: string; returnUrl?: string },
   order: {
-    id: string; store_id: string; currency: string | null; status: string | null; email: string | null;
+    id: string; store_id: string; currency: string | null; country: string | null;
+    status: string | null; email: string | null;
     whop_member_id: string | null; whop_payment_method_id: string | null;
   },
   conn: { apiKey: string; companyId: string; livemode: boolean },
@@ -316,12 +326,6 @@ async function cobrarConWhop(
   if (!orderChargeable(order.status, conn.livemode)) {
     return NextResponse.json({ error: "Pedido no válido" }, { status: 403 });
   }
-  if (!order.whop_member_id || !order.whop_payment_method_id) {
-    // Compras anteriores a que se pidiera guardar la tarjeta. No es un error
-    // del comprador y no se le muestra como tal.
-    return NextResponse.json({ reason: "no_saved_method" }, { status: 409 });
-  }
-
   const chain = await resolveChain(order as never);
   const offered = chain.steps.find((p) => p.slug === body.productSlug);
   if (!offered) return NextResponse.json({ error: "Oferta no disponible" }, { status: 404 });
@@ -354,6 +358,29 @@ async function cobrarConWhop(
     .eq("order_id", order.id).eq("product_id", product.id).maybeSingle();
   if (dup) return NextResponse.json({ ok: true, already: true });
 
+  /*
+   * LA HOJA DE RESPALDO, calculada ANTES de intentar el cobro de 1 clic.
+   *
+   * Se arma acá y no en el `catch` por una razón de orden: el importe sale de
+   * `priceFor(product, order.currency)` — el mismo neto del que sale el plan —
+   * y eso exige tener el producto resuelto. Calcularlo en el camino de error
+   * obligaría a repetir la resolución justo donde algo ya falló.
+   *
+   * Por eso también la comprobación del medio guardado bajó hasta acá: sin
+   * hoja, «no hay tarjeta guardada» era el final del camino; con hoja es el
+   * comienzo de otro, y para ofrecerlo hace falta el precio.
+   */
+  const price = priceFor(product, (order.currency ?? "USD").toUpperCase(), await getRates());
+  const hoja = (reason: string) => hojaWhop({ accountId: conn.companyId, price, country: order.country, reason });
+
+  if (!order.whop_member_id || !order.whop_payment_method_id) {
+    // Compras anteriores a que se pidiera guardar la tarjeta. No es un error
+    // del comprador y no se le muestra como tal: se le abre la hoja, que es la
+    // única forma que tiene de comprar esto.
+    const sheet = hoja("no_saved_method");
+    return NextResponse.json({ reason: "no_saved_method", ...(sheet ? { sheet } : {}) }, { status: 409 });
+  }
+
   try {
     const pago = await cobrarGuardada(conn.apiKey, {
       accountId: conn.companyId,
@@ -375,7 +402,35 @@ async function cobrarConWhop(
       { status: 202 },
     );
   } catch (err) {
-    console.error("[upsell whop] cobro falló:", (err as Error).message);
-    return NextResponse.json({ reason: "declined" }, { status: 409 });
+    // POR QUÉ ESTO YA NO DICE «declined» Y LISTO.
+    //
+    // Hasta el 23/11/2026 este catch devolvía `reason: "declined"` para
+    // CUALQUIER excepción: una tarjeta rechazada de verdad, un 4xx de Whop por
+    // plan o member inválido, un timeout de red, y hasta los dos `throw` que
+    // tiene `cobrarGuardada` cuando le falta `returnUrl` o `planId`. El motivo
+    // real quedaba sólo en `console.error` — o sea en los logs de Vercel, que
+    // expiran — así que en la base todo se veía igual.
+    //
+    // Medido ese día: 51 de 53 compradores vieron el post-pago, 9 apretaron
+    // comprar, los 9 terminaron acá, y no hay forma de saber qué les pasó.
+    // Una falla que no deja rastro no se puede arreglar: se adivina.
+    //
+    // El motivo ahora viaja al cliente, que lo anota en `site_events` como
+    // `pay_error.code` y queda en la base. El status sigue siendo 409 y el
+    // cliente trata cualquier `reason` desconocido igual que antes, así que
+    // NO cambia el recorrido del comprador: cambia lo que podemos leer después.
+    const e = err as { status?: number; body?: unknown; message?: string };
+    const codigo = (e.body as { error?: { code?: string } } | null)?.error?.code;
+    const motivo = e.status
+      ? `whop_${e.status}${codigo ? `_${codigo}` : ""}`
+      : `whop_throw_${(e.message ?? "").slice(0, 32).replace(/[^A-Za-z0-9]+/g, "_")}`;
+    console.error("[upsell whop] cobro falló:", motivo, e.message);
+    // Y, desde el 24/11/2026, la hoja: que la tarjeta guardada no sirva no
+    // puede ser el final del camino de alguien que quiere pagar.
+    const sheet = hoja(motivo);
+    return NextResponse.json(
+      { reason: motivo.slice(0, 60), family: "declined", ...(sheet ? { sheet } : {}) },
+      { status: 409 },
+    );
   }
 }

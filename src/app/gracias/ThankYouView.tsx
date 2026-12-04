@@ -130,6 +130,26 @@ const TX: Record<Locale, Texts> = {
     opensDrive: "Åbner i Google Drev", opensTab: "Åbner i en ny fane", pdf: "Downloader PDF'en", sheet: "Downloader Excel-filen",
     help: "Brug for hjælp? Skriv til",
   },
+  sv: {
+    eyebrow: (n) => `✓ Betalning bekräftad · beställning ${n}`,
+    lead: "Din beställning är klar. Ladda ner den här nedanför.",
+    leadSent: "Din beställning är klar. Ladda ner den här nedanför — vi har också mejlat länkarna till",
+    leadPresale: "Din beställning är bekräftad. Den kommer med e-post — det finns inget att ladda ner än.",
+    leadPresaleSent: "Din beställning är bekräftad. Den kommer med e-post till",
+    yourPurchase: "Ditt köp", added: "Tillagd i din beställning", bonus: "Extra", included: "Ingår",
+    opensDrive: "Öppnas i Google Drive", opensTab: "Öppnas i en ny flik", pdf: "Laddar ner PDF:en", sheet: "Laddar ner Excel-filen",
+    help: "Behöver du hjälp? Skriv till",
+  },
+  cs: {
+    eyebrow: (n) => `✓ Platba potvrzena · objednávka ${n}`,
+    lead: "Vaše objednávka je připravena. Stáhněte si ji níže.",
+    leadSent: "Vaše objednávka je připravena. Stáhněte si ji níže — odkazy jsme také poslali na",
+    leadPresale: "Vaše objednávka je potvrzena. Přijde e-mailem — zatím není co stahovat.",
+    leadPresaleSent: "Vaše objednávka je potvrzena. Přijde e-mailem na",
+    yourPurchase: "Váš nákup", added: "Přidáno k objednávce", bonus: "Bonus", included: "V ceně",
+    opensDrive: "Otevře se na Google Disku", opensTab: "Otevře se v nové kartě", pdf: "Stáhne PDF", sheet: "Stáhne soubor Excelu",
+    help: "Potřebujete pomoc? Napište na",
+  },
 };
 
 const TY_CSS = `

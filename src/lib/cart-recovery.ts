@@ -156,7 +156,7 @@ const TOOL = {
   },
 };
 
-const LANG: Record<Locale, string> = { it: "Italian", en: "English", es: "Spanish from Spain (tú, never voseo)", "pt-BR": "Brazilian Portuguese", fr: "French (tutoiement)", de: "German (du)", nl: "Dutch (je/jij, never u)", da: "Danish (du)" };
+const LANG: Record<Locale, string> = { it: "Italian", en: "English", es: "Spanish from Spain (tú, never voseo)", "pt-BR": "Brazilian Portuguese", fr: "French (tutoiement)", de: "German (du)", nl: "Dutch (je/jij, never u)", da: "Danish (du)", sv: "Swedish (du)", cs: "Czech (formal vy, never ty)" };
 
 function system(brand: string, locale: Locale, pct: number) {
   return `You write ONE abandoned-cart email for the online store "${brand}". It sells digital study books in PDF, delivered instantly by email. Answer ONLY by calling the tool "cart_email".

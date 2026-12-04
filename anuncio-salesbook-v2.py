@@ -112,7 +112,16 @@ def main(ensayo):
     ident = "studylab.ok"
     if not ok:
         ok, cre = meta("POST", f"{ACT}/adcreatives", {**campos, "object_story_spec": json.dumps(historia)})
-        ident = "SIN IDENTIDAD"
+        # OJO CON ESTA ETIQUETA. Dice que el POST con `instagram_user_id`
+        # fallo -- la cuenta publicitaria no tiene asignada la cuenta de
+        # Instagram y el token no tiene `business_management`. NO dice que el
+        # anuncio se quede sin perfil: Meta hereda el de la pagina cuando
+        # termina de procesar el creativo, y los cinco anuncios creados el
+        # 12/11 terminaron con 17841437509345305, el mismo que el que vende.
+        # Lo que contesta esto de verdad es `auditoria-maths.py`, releyendo el
+        # creativo un rato despues. Yo informe «falta la identidad» tres veces
+        # leyendo esta etiqueta en vez de releer el anuncio.
+        ident = "no se pudo FIJAR por API"
     if not ok:
         return print(f"    ERROR creativo: {cre}")
 
